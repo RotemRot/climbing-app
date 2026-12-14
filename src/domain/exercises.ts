@@ -50,7 +50,16 @@ export const EXERCISES: Exercise[] = [
   { id: 'reverse_wrist_curls', name: 'כפיפות שורש הפוכות', hint: 'משקולת קלה, תנועה איטית', howTo: ['יושבים, אמה על הירך, כף היד כלפי מטה', 'מרימים משקולת קלה עם שורש כף היד בלבד', 'הורדה איטית של 3ש׳'], goal: 'antagonist', kind: 'strength', equipment: ['weights'], fingerLoad: 'none', phases: ALL, stresses: ['wrist'] },
   { id: 'shoulder_press', name: 'לחיצת כתפיים', hint: 'משקולות יד, עמידה יציבה', howTo: ['עמידה יציבה, משקולות בגובה הכתפיים', 'לוחצים מעלה עד ידיים ישרות בלי לקמר את הגב', 'הורדה איטית'], goal: 'antagonist', kind: 'strength', equipment: ['weights'], fingerLoad: 'none', phases: ALL, stresses: ['shoulder'] },
 
+  // general_strength
+  { id: 'goblet_squat', name: 'סקוואט גביע', hint: 'משקולת צמודה לחזה, ירידה עמוקה וגב זקוף', howTo: ['מחזיקים משקולת או קטלבל צמודה לחזה, רגליים ברוחב כתפיים', 'יורדים עמוק ככל שהגב נשאר זקוף והעקבים על הרצפה', 'עולים בכוח דרך כל כף הרגל. מנוחה של 90ש׳ בין סטים'], goal: 'general_strength', kind: 'strength', equipment: ['weights'], fingerLoad: 'none', phases: ALL, stresses: [] },
+  { id: 'bulgarian_split_squat', name: 'סקוואט בולגרי', hint: 'רגל אחורית על ספסל, החזרות לכל רגל', howTo: ['רגל אחורית מונחת על ספסל או קופסה, הקדמית כצעד גדול קדימה', 'יורדים עד שהברך האחורית כמעט נוגעת ברצפה, ברך קדמית מעל כף הרגל', 'מספר החזרות שביעד לכל רגל. אפשר להחזיק משקולות כשזה נהיה קל'], goal: 'general_strength', kind: 'strength', equipment: [], fingerLoad: 'none', phases: ALL, stresses: [] },
+  { id: 'romanian_deadlift', name: 'דדליפט רומני', hint: 'ציר מהירכיים, גב ישר, מתיחה בירך האחורית', howTo: ['משקולות ביד, ברכיים כפופות מעט', 'דוחפים את הירכיים אחורה ומורידים את המשקולות לאורך הרגליים, גב ישר', 'עוצרים כשמרגישים מתיחה בירך האחורית, ועולים בכיווץ הישבן'], goal: 'general_strength', kind: 'strength', equipment: ['weights'], fingerLoad: 'none', phases: ALL, stresses: [] },
+  { id: 'hip_thrust', name: 'גשר ירכיים', hint: 'כיווץ ישבן בחלק העליון, שנייה החזקה', howTo: ['גב עליון על ספסל או שוכבים על המזרן, כפות רגליים על הרצפה', 'מרימים את הירכיים עד קו ישר מהכתפיים לברכיים, שנייה של כיווץ למעלה', 'ירידה מבוקרת. אפשר להוסיף משקולת על הירכיים או לעבוד על רגל אחת'], goal: 'general_strength', kind: 'strength', equipment: ['mat'], fingerLoad: 'none', phases: ALL, stresses: [] },
+  { id: 'pistol_progression', name: 'התקדמות לפיסטול', hint: 'סקוואט על רגל אחת לקופסה, החזרות לכל רגל', howTo: ['עומדים על רגל אחת מול ספסל או קופסה, הרגל השנייה קדימה', 'יורדים לאט עד שהישבן נוגע בקופסה, ועולים בלי תנופה', 'כשזה קל, מנמיכים את הקופסה. מספר החזרות שביעד לכל רגל'], goal: 'general_strength', kind: 'strength', equipment: [], fingerLoad: 'none', phases: ALL, stresses: [] },
+  { id: 'kb_swing', name: 'סווינג', hint: 'הכוח מגיע מהירכיים, לא מהידיים', howTo: ['קטלבל בשתי ידיים, רגליים מעט רחבות מהכתפיים', 'ציר מהירכיים: הקטלבל עובר בין הרגליים, ואז דחיפה חדה של הירכיים קדימה', 'הקטלבל עולה עד גובה החזה. גב ישר לאורך כל התנועה'], goal: 'general_strength', kind: 'strength', equipment: ['weights'], fingerLoad: 'none', phases: ALL, stresses: [] },
+
   // core
+  { id: 'core_free', name: 'ליבה', hint: 'תרגילי בטן וליבה לבחירתך, לפי הזמן שביעד', howTo: ['תרגילי בטן וליבה לבחירתך', 'עובדים לאורך הזמן שביעד, עם הפסקות קצרות כשצריך'], goal: 'core', kind: 'timed', equipment: [], fingerLoad: 'none', phases: ALL, stresses: [] },
   { id: 'core_antagonist_circuit', name: 'ליבה ושרירים נגדיים', hint: 'שכיבות סמיכה · הרמות רגליים, ברצף', howTo: ['סבב: שכיבות סמיכה ואז הרמות רגליים בתלייה, ברצף', 'מספר החזרות לכל תרגיל בסבב לפי היעד', 'מנוחה של 90ש׳ בין סבבים'], goal: 'core', kind: 'strength', equipment: ['mat', 'pullup_bar'], fingerLoad: 'none', phases: ALL, stresses: [] },
   { id: 'hanging_leg_raises', name: 'הרמות רגליים בתלייה', hint: 'בלי תנופה, רגליים עד המוט אם אפשר', howTo: ['תלייה על מוט המתח, כתפיים פעילות', 'מרימים רגליים ישרות (או ברכיים כפופות) עד 90° ומעלה', 'בלי תנופה. הורדה איטית'], goal: 'core', kind: 'strength', equipment: ['pullup_bar'], fingerLoad: 'none', phases: ALL, stresses: [] },
   { id: 'front_lever_prog', name: 'התקדמות לפרונט לבר', hint: 'טאק או חצי טאק, 5–10ש׳ החזקה', howTo: ['תלייה על המוט, ידיים ישרות', 'מרימים את הגוף לאופקי בגרסת טאק (ברכיים לחזה) או חצי טאק', 'מחזיקים 5–10ש׳ לכל חזרה'], goal: 'core', kind: 'strength', equipment: ['pullup_bar'], fingerLoad: 'none', phases: ALL, stresses: ['shoulder'] },
@@ -74,6 +83,7 @@ export const GOAL_NAMES: Record<Goal, string> = {
   aerobic_endurance: 'סיבולת אירובית',
   pull_strength: 'כוח משיכה',
   antagonist: 'שרירים נגדיים',
+  general_strength: 'כוח כללי',
   core: 'ליבה',
   mobility: 'מוביליטי',
 };

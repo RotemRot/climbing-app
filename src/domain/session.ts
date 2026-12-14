@@ -29,6 +29,8 @@ export function suggestReadiness(history: SessionLog[], _state: PlanState, now: 
   return { readiness: 'ok' };
 }
 
+const OPTIONAL = new Set(['core', 'legs', 'push', 'accessory']);
+const total = (bs: SessionBlock[]) => bs.reduce((n, b) => n + b.minutes, 0);
 const isHigh = (b: SessionBlock) => exerciseById(b.exerciseId)?.fingerLoad === 'high';
 
 interface Ctx { state: PlanState; profile: Profile; notes: string[] }
@@ -153,13 +155,14 @@ export function buildNextSession(state: PlanState, profile: Profile, history: Se
 
   if (readiness === 'tired') {
     blocks = blocks.map((b) => ({ ...scaleBlock(b, 0.8), prescribed: tired(b.prescribed) }));
-    while (blocks.reduce((n, b) => n + b.minutes, 0) > 65 && blocks.some((b) => b.slot === 'accessory')) {
-      blocks = blocks.filter((b) => b.slot !== 'accessory');
+    // shorter session: drop the strength add-ons from the end until it fits
+    for (let i = blocks.length - 1; i >= 0 && total(blocks) > 65; i--) {
+      if (OPTIONAL.has(blocks[i].slot)) blocks = blocks.toSpliced(i, 1);
     }
   }
 
   const main = blocks.find((b) => b.slot === 'main');
-  if (readiness === 'fresh' && !deload && main && blockedAreas(state, profile).length === 0) {
+  if (readiness === 'fresh' && !deload && main && blockedAreas(state, profile).length === 0 && total(blocks) + 15 <= profile.sessionMinutes[1]) {
     const p = main.prescribed;
     const prescribed: Params = p.kind === 'problems' ? { ...p, count: 2, ...band(shiftUp(p.gradeLow, p.gradeHigh)) } : p.kind === 'timed' ? { kind: 'timed', minutes: 15 } : p;
     blocks.push({ slot: 'bonus', exerciseId: main.exerciseId, minutes: 15, prescribed, bonus: true });
@@ -170,7 +173,7 @@ export function buildNextSession(state: PlanState, profile: Profile, history: Se
     name: pick.name,
     readiness,
     blocks,
-    minutes: blocks.reduce((n, b) => n + b.minutes, 0),
+    minutes: total(blocks),
     notes: ctx.notes,
   };
 }

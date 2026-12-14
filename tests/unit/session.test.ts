@@ -59,6 +59,18 @@ describe('readiness', () => {
     expect(hasHigh(buildNextSession(phase2(), PROFILE, [], 'tired', NOW))).toBe(false);
   });
 
+  test('tired on a 90-minute template drops strength add-ons from the end until it fits', () => {
+    const s = buildNextSession(plan({ queue: ['P1B'] }), PROFILE, [], 'tired', NOW);
+    expect(s.minutes).toBeLessThanOrEqual(65);
+    expect(s.blocks.map((b) => b.slot)).toEqual(['warmup', 'main', 'pull', 'push', 'legs']);
+  });
+
+  test('no bonus when it would pass the session maximum', () => {
+    const s = buildNextSession(plan({ queue: ['P1B'] }), PROFILE, [], 'fresh', NOW);
+    expect(block(s, 'bonus')).toBeUndefined();
+    expect(s.minutes).toBe(85);
+  });
+
   test('fresh adds a bonus block one band above the main band', () => {
     const s = buildNextSession(plan(), PROFILE, [], 'fresh', NOW);
     expect(block(s, 'bonus')).toMatchObject({ exerciseId: 'volume_boulders', bonus: true, minutes: 15, prescribed: { count: 2, gradeLow: 4, gradeHigh: 5 } });
@@ -163,10 +175,11 @@ describe('equipment and library changes', () => {
   });
 
   test('a slot with no valid exercise is dropped with a note', () => {
-    const s = buildNextSession(plan(), { ...PROFILE, equipment: ['wall'] }, [], 'ok', NOW);
-    expect(block(s, 'accessory')).toBeUndefined();
-    expect(s.notes).toContain('אין תרגיל זמין ל-ליבה — הבלוק הוסר');
-    expect(s.minutes).toBe(55);
+    const s = buildNextSession(plan({ queue: ['P1B'] }), { ...PROFILE, equipment: ['wall'] }, [], 'ok', NOW);
+    expect(block(s, 'push')).toBeUndefined();
+    expect(s.notes).toContain('אין תרגיל זמין ל-שרירים נגדיים — הבלוק הוסר');
+    expect(block(s, 'legs')!.exerciseId).toBe('bulgarian_split_squat');
+    expect(s.minutes).toBe(60);
   });
 
   test('removed exercise is replaced by another with the same goal', () => {
