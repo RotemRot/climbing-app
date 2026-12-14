@@ -7,6 +7,7 @@ import { alternativesFor, removeExercise, restoreExercise, swapExercise } from '
 import type { ActiveSession, AppData, Phase, PlannedSession, Profile, SessionBlock, SessionLog, Suggestion } from '../domain/types';
 import { exportBackup, parseBackup } from '../storage/backup';
 import { loadAll, requestPersist, saveAll, saveChanges } from '../storage/db';
+import { connectGist, gistConfig, pullGist, pushGist, saveGistConfig, type GistConfig } from '../storage/gist';
 import { backupName, downloadText } from './download';
 import { finishPreview, type FinishInput } from './finish';
 
@@ -33,6 +34,29 @@ function useAppState() {
   const ref = useRef<AppData>(EMPTY);
   const finishing = useRef(false);
   const [loadError, setLoadError] = useState(false);
+  const [cloud, setCloud] = useState<GistConfig | null>(() => gistConfig());
+  const cloudTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  const backupToCloud = useCallback(async () => {
+    const c = gistConfig();
+    if (!c) return;
+    let next: GistConfig;
+    try {
+      await pushGist(c, exportBackup(ref.current));
+      next = { ...c, lastAt: Date.now(), lastError: undefined };
+    } catch (e) {
+      next = { ...c, lastError: (e as Error).message };
+    }
+    if (gistConfig()?.gistId !== c.gistId) return; // disconnected while uploading
+    saveGistConfig(next);
+    setCloud(next);
+  }, []);
+  // a few seconds of quiet first, so a burst of edits is one upload
+  const scheduleCloud = useCallback(() => {
+    if (!gistConfig()) return;
+    clearTimeout(cloudTimer.current);
+    cloudTimer.current = setTimeout(() => void backupToCloud(), 2000);
+  }, [backupToCloud]);
 
   useEffect(() => {
     void loadAll().then((d) => {
@@ -48,6 +72,8 @@ function useAppState() {
     if (next === prev) return Promise.resolve();
     ref.current = next;
     setData(next);
+    // workout taps wait for the finish; everything else that is saved goes up too
+    if (!next.active && (prev.sessions !== next.sessions || prev.plan !== next.plan || prev.profile !== next.profile)) scheduleCloud();
     // Memory is already ahead of disk here; tell the user while an export can still save the data.
     return persist(prev, next).catch(() => window.alert('השמירה נכשלה, הנתונים עלולים לא להישמר. כדאי לייצא גיבוי עכשיו (פרופיל ← ייצוא גיבוי).'));
   }, []);
@@ -76,6 +102,19 @@ function useAppState() {
       const hang = d.active.hang?.slot === slot ? null : d.active.hang;
       return { ...d, active: { ...d.active, hang, plan: { ...d.active.plan, blocks } } };
     };
+
+    async function importBackup(text: string, confirmReplace: () => boolean): Promise<{ ok: boolean; error?: string }> {
+      const res = parseBackup(text);
+      if (!res.ok) return res;
+      if (!confirmReplace()) return { ok: false };
+      downloadText(backupName(), exportBackup(ref.current));
+      await saveAll(res.data);
+      ref.current = res.data;
+      setData(res.data);
+      setView({ tab: 'today', overlay: res.data.active ? 'workout' : null });
+      scheduleCloud();
+      return { ok: true };
+    }
 
     return {
       async saveProfile(p: Profile) {
@@ -171,28 +210,48 @@ function useAppState() {
         setView({ tab: 'plan', overlay: 'session-detail', param: log.id });
       },
       deleteSession: (id: string) => commit((d) => ({ ...d, sessions: d.sessions.filter((s) => s.id !== id) })),
-      exportNow: () => downloadText(backupName(), exportBackup(ref.current)),
-      async importBackup(text: string, confirmReplace: () => boolean): Promise<{ ok: boolean; error?: string }> {
-        const res = parseBackup(text);
-        if (!res.ok) return res;
-        if (!confirmReplace()) return { ok: false };
-        downloadText(backupName(), exportBackup(ref.current));
-        await saveAll(res.data);
-        ref.current = res.data;
-        setData(res.data);
-        setView({ tab: 'today', overlay: res.data.active ? 'workout' : null });
-        return { ok: true };
+      async connectCloud(token: string): Promise<{ found: boolean; error?: string }> {
+        try {
+          const { config, found } = await connectGist(token, exportBackup(ref.current));
+          const c = found ? config : { ...config, lastAt: Date.now() };
+          saveGistConfig(c);
+          setCloud(c);
+          return { found };
+        } catch (e) {
+          return { found: false, error: (e as Error).message };
+        }
       },
+      async restoreCloud(): Promise<{ ok: boolean; error?: string }> {
+        const c = gistConfig();
+        if (!c) return { ok: false };
+        try {
+          return await importBackup(await pullGist(c), () => true);
+        } catch (e) {
+          return { ok: false, error: (e as Error).message };
+        }
+      },
+      backupNow: () => backupToCloud(),
+      disconnectCloud() {
+        clearTimeout(cloudTimer.current);
+        saveGistConfig(null);
+        setCloud(null);
+      },
+      exportNow: () => downloadText(backupName(), exportBackup(ref.current)),
+      importBackup,
       async resetAll() {
+        // an empty app must not overwrite the online backup
+        clearTimeout(cloudTimer.current);
+        saveGistConfig(null);
+        setCloud(null);
         await clear();
         ref.current = EMPTY;
         setData(EMPTY);
         setView({ tab: 'today', overlay: null });
       },
     };
-  }, [commit, updateActive, updateBlock]);
+  }, [commit, updateActive, updateBlock, backupToCloud, scheduleCloud]);
 
-  return { data, view, actions, loadError };
+  return { data, view, actions, loadError, cloud };
 }
 
 type AppCtx = ReturnType<typeof useAppState>;

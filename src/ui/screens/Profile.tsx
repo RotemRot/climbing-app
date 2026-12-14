@@ -29,6 +29,61 @@ function GradePicker({ label, from, value, onPick }: { label: string; from: numb
   );
 }
 
+function CloudBackup() {
+  const { cloud, actions } = useApp();
+  const [token, setToken] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const run = async (fn: () => Promise<{ error?: string } | void>) => {
+    setBusy(true);
+    setError('');
+    const res = await fn();
+    setBusy(false);
+    if (res?.error) setError(res.error);
+  };
+  const connect = () => run(async () => {
+    const res = await actions.connectCloud(token.trim());
+    if (res.error) return res;
+    setToken('');
+    if (res.found && window.confirm('נמצא גיבוי קודם ב-GitHub. לשחזר אותו עכשיו? הנתונים בטלפון יוחלפו (קובץ של המצב הנוכחי יישמר קודם). אם לא, הגיבוי הבא ידרוס אותו.')) return actions.restoreCloud();
+  });
+  const restore = () => run(async () => {
+    if (window.confirm('לשחזר מהגיבוי ב-GitHub? הנתונים בטלפון יוחלפו (קובץ של המצב הנוכחי יישמר קודם).')) return actions.restoreCloud();
+  });
+  const when = (t: number) => new Date(t).toLocaleString('he-IL', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+  return (
+    <div className="col" style={{ gap: 8, borderTop: '1px solid #262a31', paddingTop: 10 }}>
+      <span className="label">גיבוי אוטומטי ל-GitHub</span>
+      {cloud ? (
+        <>
+          <span className="small" style={{ color: 'var(--teal)' }}>
+            גיבוי אוטומטי ל-GitHub פעיל{cloud.lastAt ? <> · גובה לאחרונה <NumText text={when(cloud.lastAt)} /></> : null}
+          </span>
+          {cloud.lastError && <span role="alert" className="small" style={{ color: 'var(--red)' }}>הגיבוי האחרון נכשל: {cloud.lastError}</span>}
+          <div className="row">
+            <button type="button" className="btn grow" disabled={busy} onClick={() => run(actions.backupNow)}>גבה עכשיו</button>
+            <button type="button" className="btn grow" disabled={busy} onClick={restore}>שחזר מ-GitHub</button>
+          </div>
+          <button type="button" className="btn ghost" onClick={actions.disconnectCloud}>נתק</button>
+        </>
+      ) : (
+        <>
+          <span className="small muted">
+            אחרי כל אימון ושינוי, הנתונים יישמרו ב-Gist סודי בחשבון GitHub שלך (הוא לא מופיע בחיפוש, אבל מי שיש לו את הקישור אליו יכול לקרוא אותו). צור טוקן עם הרשאת gist בלבד{' '}
+            <a href="https://github.com/settings/tokens/new?scopes=gist&description=Crux" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>בקישור הזה</a>
+            , העתק אותו והדבק כאן. הטוקן נשמר רק בטלפון הזה.
+          </span>
+          <input type="password" aria-label="טוקן של GitHub" dir="ltr" autoComplete="off" placeholder="ghp_…" value={token} onChange={(e) => setToken(e.target.value)}
+            style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: 12, minHeight: 44, padding: '8px 12px' }} />
+          <button type="button" className="btn" disabled={busy || !token.trim()} onClick={connect}>חבר גיבוי אוטומטי</button>
+        </>
+      )}
+      {error && <span role="alert" className="small" style={{ color: 'var(--red)' }}>{error}</span>}
+    </div>
+  );
+}
+
 export function Profile({ onboarding = false }: { onboarding?: boolean }) {
   const { data, actions } = useApp();
   const [p, setP] = useState<P>(data.profile ?? DEFAULT);
@@ -138,6 +193,7 @@ export function Profile({ onboarding = false }: { onboarding?: boolean }) {
             </label>
           </div>
           {importError && <span role="alert" style={{ color: 'var(--red)' }}>{importError}</span>}
+          <CloudBackup />
           <button type="button" className="btn ghost danger" onClick={reset}>מחיקת כל הנתונים</button>
         </section>
       )}
