@@ -16,6 +16,8 @@ import { HangBody, ProblemsBody, StrengthBody, TimedBody } from '../workout/card
 import { RATING_COLORS, RatingRow } from '../workout/RatingRow';
 import { TargetEditor } from '../workout/TargetEditor';
 
+// timed summaries are already minutes, so don't repeat them
+const blockLine = (b: SessionBlock) => (b.prescribed.kind === 'timed' ? paramSummary(b.prescribed) : `${paramSummary(b.prescribed)} · ${b.minutes} דק׳`);
 const isDone = (b: SessionBlock) => !!b.rating || !!b.skipped;
 
 function Clock() {
@@ -48,7 +50,7 @@ function OpenCard({ block, next }: { block: SessionBlock; next?: SessionBlock })
         <div className="col grow" style={{ gap: 3 }}>
           {block.bonus && <span className="small" style={{ color: 'var(--red)', fontWeight: 700 }}>בונוס</span>}
           <span id={`card-${block.slot}`} style={{ fontSize: 21, fontWeight: 800 }}>{ex.name}</span>
-          <span className="muted" style={{ fontSize: 13 }}><NumText text={`${paramSummary(block.prescribed)} · ${block.minutes} דק׳`} /></span>
+          <span className="muted" style={{ fontSize: 13 }}><NumText text={blockLine(block)} /></span>
         </div>
         <InfoButton exerciseId={ex.id} />
         <button type="button" className="icon-btn" aria-label="ערוך יעד" aria-pressed={editing} onClick={() => setEditing((e) => !e)}><PencilIcon size={16} /></button>
@@ -78,7 +80,7 @@ function ClosedRow({ block }: { block: SessionBlock }) {
       <Hold size={20} color={isDone(block) ? 'var(--teal)' : GOAL_COLORS[ex.goal]} hole="#1a1d21" />
       <span className="col grow" style={{ gap: 0 }}>
         <span style={{ fontSize: 15 }}>{block.bonus ? 'בונוס: ' : ''}{ex.name}</span>
-        <span className="muted" style={{ fontSize: 12 }}><NumText text={`${paramSummary(block.prescribed)} · ${block.minutes} דק׳${block.done && block.prescribed.kind === 'problems' ? ` · ${block.done}/${block.prescribed.count}` : ''}`} /></span>
+        <span className="muted" style={{ fontSize: 12 }}><NumText text={`${blockLine(block)}${block.done && block.prescribed.kind === 'problems' ? ` · ${block.done}/${block.prescribed.count}` : ''}`} /></span>
       </span>
       {block.skipped && <span className="small muted">דילגת</span>}
       {block.rating && <span style={{ fontSize: 12, fontWeight: 700, background: RATING_COLORS[block.rating], color: '#121417', padding: '3px 9px', borderRadius: 999 }}>{RATING_LABELS[block.rating]}</span>}

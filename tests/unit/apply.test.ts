@@ -33,7 +33,7 @@ test('first rating seeds the exercise state from defaults', () => {
 
 test('a held rating says what stays', () => {
   const { changes } = applySessionLog(st(), log([{ slot: 'fingers', exerciseId: 'min_hang', rating: 'right', prescribed: { kind: 'timed', minutes: 1 } }]), PROFILE, NOW, []);
-  expect(changes[0]).toEqual({ exerciseId: 'min_hang', dir: 'same', text: 'תלייה מינימלית: נשאר 5×10ש׳ · שתי רגליים', reason: 'סימנת "בדיוק"' });
+  expect(changes[0]).toEqual({ exerciseId: 'min_hang', dir: 'same', text: 'תלייה מינימלית: נשאר 5×10 ש׳ · שתי רגליים', reason: 'סימנת "בדיוק"' });
 });
 
 test('hang assist change names the level', () => {

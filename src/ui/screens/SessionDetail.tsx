@@ -28,8 +28,8 @@ export function SessionDetail({ id }: { id: string }) {
         <span className="small" style={{ color: 'var(--yellow)' }}>שינוי כאן לא משנה את התוכנית</span>
 
         <div className="card col" style={{ gap: 0 }}>
-          {s.blocks.map((b) => (
-            <div key={b.slot} className="row" style={{ padding: '8px 0', borderTop: '1px solid #262a31', opacity: b.skipped ? 0.55 : 1 }}>
+          {s.blocks.map((b, i) => (
+            <div key={b.slot} className="row" style={{ padding: '8px 0', borderTop: i ? '1px solid #262a31' : undefined, opacity: b.skipped ? 0.55 : 1 }}>
               <span className="col grow" style={{ gap: 0 }}>
                 <span>{exerciseById(b.exerciseId)?.name ?? b.exerciseId}</span>
                 <span className="small muted"><NumText text={`${paramSummary(b.prescribed)}${b.prescribed.kind === 'problems' && b.done ? ` · סגרת ${b.done}` : ''}`} /></span>

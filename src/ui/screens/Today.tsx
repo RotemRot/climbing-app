@@ -108,7 +108,7 @@ export function Today() {
                   <Hold size={18} color={b.bonus ? 'var(--red)' : GOAL_COLORS[ex.goal]} hole="var(--card)" />
                   <span className="grow" style={{ fontSize: 14 }}>
                     {b.bonus ? 'בונוס: ' : ''}{ex.name}
-                    <span className="muted" style={{ fontSize: 12 }}> · <NumText text={paramSummary(b.prescribed)} /></span>
+                    {b.prescribed.kind !== 'timed' && <span className="muted" style={{ fontSize: 12 }}> · <NumText text={paramSummary(b.prescribed)} /></span>}
                   </span>
                   <span className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap' }}><Num>{b.minutes}</Num> דק׳</span>
                   <InfoButton exerciseId={b.exerciseId} />

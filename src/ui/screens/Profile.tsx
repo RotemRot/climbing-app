@@ -51,7 +51,7 @@ export function Profile({ onboarding = false }: { onboarding?: boolean }) {
   };
 
   return (
-    <main className={onboarding ? 'screen' : 'screen'} style={onboarding ? { paddingBottom: 32 } : undefined}>
+    <main className={data.active ? 'screen with-mini' : 'screen'} style={onboarding ? { paddingBottom: 32 } : undefined}>
       <div className="col">
         <h1>{onboarding ? 'בוא נבנה לך תוכנית' : 'פרופיל ותוכנית'}</h1>
         <span className="muted" style={{ fontSize: 14 }}>
@@ -131,9 +131,9 @@ export function Profile({ onboarding = false }: { onboarding?: boolean }) {
           <span className="muted small">הנתונים נשמרים רק בטלפון הזה. כדאי לשמור קובץ גיבוי מדי פעם.</span>
           <div className="row">
             <button type="button" className="btn grow" onClick={actions.exportNow}>ייצוא גיבוי</button>
-            <label className="btn grow">
+            <label className="btn grow" style={{ position: 'relative' }}>
               ייבוא
-              <input type="file" accept="application/json,.json" aria-label="ייבוא גיבוי" onChange={onImport} style={{ display: 'none' }} />
+              <input type="file" accept="application/json,.json" aria-label="ייבוא גיבוי" onChange={onImport} style={{ position: 'absolute', opacity: 0, width: 1, height: 1 }} />
             </label>
           </div>
           {importError && <span role="alert" style={{ color: 'var(--red)' }}>{importError}</span>}

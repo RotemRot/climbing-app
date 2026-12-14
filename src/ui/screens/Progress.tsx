@@ -45,7 +45,7 @@ export function Progress() {
         <>
           <div className="grid3" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <Tile label="אימונים · 30 יום" value={String(k.sessions30)} />
-            <Tile label="זמן אימון · 30 יום" value={`${(k.minutes30 / 60).toFixed(1)} ש׳`} note={k.sessions30 ? `ממוצע ${Math.round(k.minutes30 / k.sessions30)} דק׳ לאימון` : undefined} />
+            <Tile label="שעות אימון · 30 יום" value={(k.minutes30 / 60).toFixed(1)} note={k.sessions30 ? `ממוצע ${Math.round(k.minutes30 / k.sessions30)} דק׳ לאימון` : undefined} />
             <Tile label="בעיות שסגרת · 30 יום" value={String(k.problems30)} note={`מתוכן ${k.problemsV5plus30} ב-V5 ומעלה`} />
             <Tile label="הדרגה הכי גבוהה" value={k.topGrade30 !== null ? `V${k.topGrade30}` : '—'} note={k.topGradeEver !== null ? `שיא: V${k.topGradeEver}` : undefined} />
           </div>
@@ -55,7 +55,7 @@ export function Progress() {
           <Section title="דקות אימון בשבוע" sub="14 השבועות האחרונים">
             <WeeklyMinutes weeks={weeks} />
           </Section>
-          <Section title="כוח אצבעות" sub={pct ? 'תלייה של 10ש׳, באחוזים ממשקל הגוף' : 'תלייה מינימלית: כמה עומס הורדת עם הרגליים'}>
+          <Section title="כוח אצבעות" sub={pct ? 'תלייה של 10 ש׳, באחוזים ממשקל הגוף' : 'תלייה מינימלית: כמה עומס הורדת עם הרגליים'}>
             {fingers.length ? <FingerStrength points={fingers} /> : <span className="small muted">יופיע אחרי שתדרג תרגיל תלייה.</span>}
           </Section>
           <section className="col" aria-label="היסטוריה">

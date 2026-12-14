@@ -36,7 +36,7 @@ export function StrengthBody({ block }: { block: SessionBlock }) {
   const tap = (i: number) => actions.updateBlock(block.slot, (b) => ({ ...b, setsDone: (b.setsDone ?? 0) === i + 1 ? i : i + 1 }));
   return (
     <div className="col">
-      <div dir="ltr" className="wrap">
+      <div className="wrap">
         {Array.from({ length: p.sets }, (_, i) => (
           <button key={i} type="button" className="chip" aria-pressed={i < done} onClick={() => tap(i)}>סט <Num>{i + 1}</Num></button>
         ))}
@@ -94,7 +94,7 @@ export function HangBody({ block }: { block: SessionBlock }) {
         <span className="pill"><NumText text={`אחיזה ${p.edgeMm} מ״מ`} /></span>
         <span className="pill">חצי כיווץ</span>
         <span className="pill"><NumText text={load} /></span>
-        <span className="pill"><NumText text={`${p.hangS}ש׳ תלייה · ${p.restS}ש׳ מנוחה × ${p.reps}${p.sets > 1 ? ` · ${p.sets} סטים` : ''}`} /></span>
+        <span className="pill"><NumText text={`${p.hangS} ש׳ תלייה · ${p.restS} ש׳ מנוחה × ${p.reps}${p.sets > 1 ? ` · ${p.sets} סטים` : ''}`} /></span>
       </div>
       <div className="row" style={{ gap: 16 }}>
         <div style={{ position: 'relative', width: 156, height: 156, flex: 'none' }}>
