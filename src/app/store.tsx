@@ -166,6 +166,11 @@ function useAppState() {
           finishing.current = false;
         }
       },
+      // a workout started by mistake: drop it without touching history or progression
+      async discardSession() {
+        await commit((d) => ({ ...d, active: null }));
+        setView({ tab: 'today', overlay: null });
+      },
       swap(slot: string, toId: string, scope: 'today' | 'always') {
         void commit((d) => {
           const from = d.active?.plan.blocks.find((b) => b.slot === slot)?.exerciseId;

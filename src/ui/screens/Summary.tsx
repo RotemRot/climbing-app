@@ -101,6 +101,8 @@ export function Summary() {
         </label>
 
         <button type="button" className="btn primary" disabled={rpe === null || saving} onClick={save}>שמור ועדכן את התוכנית</button>
+        <button type="button" className="btn ghost danger" disabled={saving}
+          onClick={() => window.confirm('למחוק את האימון? הוא לא יישמר בהיסטוריה והתוכנית לא תתעדכן.') && void actions.discardSession()}>מחק את האימון</button>
       </div>
     </main>
   );

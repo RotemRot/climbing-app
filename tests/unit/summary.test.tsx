@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { buildNextSession } from '../../src/domain/session';
 import type { AppData } from '../../src/domain/types';
 import { loadAll } from '../../src/storage/db';
@@ -71,4 +71,18 @@ test('back returns to the workout', async () => {
   await toSummary();
   await userEvent.click(screen.getByRole('button', { name: 'חזרה לאימון' }));
   expect(screen.getByRole('button', { name: 'מזער את האימון' })).toBeInTheDocument();
+});
+
+test('delete drops the workout without saving or changing the plan', async () => {
+  await toSummary();
+  vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+  const del = screen.getByRole('button', { name: 'מחק את האימון' });
+  await userEvent.click(del);
+  expect(screen.getByRole('heading', { name: 'אימון הושלם' })).toBeInTheDocument();
+  await userEvent.click(del);
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'אימון הושלם' })).not.toBeInTheDocument());
+  const saved = await loadAll();
+  expect(saved.active).toBeNull();
+  expect(saved.sessions).toEqual(DATA.sessions);
+  expect(saved.plan).toEqual(PLAN);
 });
