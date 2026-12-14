@@ -92,7 +92,9 @@ test('coming back to the app after days refreshes Today', async () => {
 });
 
 test('a session with no usable exercises cannot be started', async () => {
-  await renderApp(seed({ profile: { ...DATA.profile!, equipment: [] } }));
+  // bodyweight exercises need no equipment, so they are removed too
+  const removed = ['bulgarian_split_squat', 'pistol_progression', 'core_free'];
+  await renderApp(seed({ profile: { ...DATA.profile!, equipment: [] } }, { removed }));
   expect(await screen.findByText(/אין תרגילים שמתאימים לציוד/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /התחל אימון/ })).toBeDisabled();
 });

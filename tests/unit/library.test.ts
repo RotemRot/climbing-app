@@ -36,7 +36,7 @@ test('template minutes match the spec', () => {
   const sums = Object.fromEntries(
     Object.values(TEMPLATES).map((t) => [t.id, t.blocks.reduce((s, b) => s + b.minutes, 0)]),
   );
-  expect(sums).toEqual({ P1A: 75, P1B: 70, P1C: 60, P2A: 85, P2B: 80, P2C: 75, P3A: 80, P3B: 75, P3C: 80 });
+  expect(sums).toEqual({ P1A: 75, P1B: 85, P1C: 80, P2A: 90, P2B: 80, P2C: 90, P3A: 80, P3B: 90, P3C: 90 });
 });
 
 test('phase rotation is A, B, C', () => {
@@ -49,4 +49,13 @@ test('every exercise has how-to steps', () => {
 
 test('exerciseById returns undefined for an id that left the library', () => {
   expect(exerciseById('removed_in_v2')).toBeUndefined();
+});
+
+test('every template fits 60–90 minutes and has general strength and core', () => {
+  for (const t of Object.values(TEMPLATES)) {
+    const m = t.blocks.reduce((s, b) => s + b.minutes, 0);
+    expect(m, t.id).toBeGreaterThanOrEqual(60);
+    expect(m, t.id).toBeLessThanOrEqual(90);
+    expect(t.blocks.map((b) => b.goal), t.id).toEqual(expect.arrayContaining(['general_strength', 'core']));
+  }
 });

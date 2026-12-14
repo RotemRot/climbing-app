@@ -1,7 +1,7 @@
 export type Phase = 1 | 2 | 3;
 export type Goal =
   | 'warmup' | 'volume_technique' | 'finger_strength' | 'limit_power' | 'power_endurance'
-  | 'aerobic_endurance' | 'pull_strength' | 'antagonist' | 'core' | 'mobility';
+  | 'aerobic_endurance' | 'pull_strength' | 'antagonist' | 'general_strength' | 'core' | 'mobility';
 export type Equipment = 'wall' | 'moonboard' | 'hangboard' | 'weights' | 'pullup_bar' | 'rings' | 'dip_bars' | 'mat' | 'kilter';
 export type BodyArea = 'fingers' | 'shoulder' | 'elbow' | 'wrist';
 export type Rating = 'easy' | 'right' | 'hard' | 'fail';

@@ -35,7 +35,7 @@ test('RPE grid is LTR from 1 to 10', async () => {
 
 test('shows duration and problem count', async () => {
   await toSummary();
-  expect(await findFullText('70 דק׳ · 10 בעיות · 4 בלוקים')).not.toHaveLength(0);
+  expect(await findFullText('70 דק׳ · 10 בעיות · 5 בלוקים')).not.toHaveLength(0);
 });
 
 test('preview lists Hebrew change texts', async () => {

@@ -39,13 +39,13 @@ test('onboarding → workout → reload → swap → summary → offline', async
   const clockAfter = await page.getByRole('button', { name: /אימון$/ }).first().textContent();
   expect(clockAfter! >= clockBefore!).toBe(true);
 
-  // 6. Swap the core block for today
-  await page.getByRole('button', { name: /^ליבה ושרירים נגדיים/ }).click();
-  await page.getByRole('button', { name: 'החלף את ליבה ושרירים נגדיים' }).click();
-  const sheet = page.getByRole('dialog', { name: 'להחליף את: ליבה ושרירים נגדיים' });
+  // 6. Swap the legs block for today
+  await page.getByRole('button', { name: /^סקוואט גביע/ }).click();
+  await page.getByRole('button', { name: 'החלף את סקוואט גביע' }).click();
+  const sheet = page.getByRole('dialog', { name: 'להחליף את: סקוואט גביע' });
   await sheet.getByRole('radio').first().click();
   await sheet.getByRole('button', { name: 'החלף', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^ליבה ושרירים נגדיים/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^סקוואט גביע/ })).toHaveCount(0);
 
   // 7. Finish
   await page.getByRole('button', { name: 'סיים אימון' }).click();
