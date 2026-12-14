@@ -4,13 +4,13 @@ test('onboarding → workout → reload → swap → summary → offline', async
   await page.goto('./');
 
   // 1. Onboarding
-  await page.getByRole('group', { name: 'הדרגה הכי גבוהה שסגרת לאחרונה' }).getByRole('button', { name: 'V6' }).click();
-  await page.getByRole('group', { name: 'הדרגה שאתה מטפס בה רוב הזמן' }).getByRole('button', { name: 'V5' }).click();
+  await page.getByRole('group', { name: 'הדרגה הכי גבוהה שסגרת לאחרונה' }).getByRole('button', { name: 'V5–6' }).click();
+  await page.getByRole('group', { name: 'הדרגה שאתה מטפס בה רוב הזמן' }).getByRole('button', { name: 'V4–5' }).click();
   await page.getByRole('button', { name: /1–3/ }).click();
   await page.getByRole('button', { name: 'בנה לי תוכנית' }).click();
   const card = page.getByRole('region', { name: 'האימון הבא' });
   await expect(card).toContainText('בולדרים בנפח');
-  await expect(card).toContainText('V3–V4');
+  await expect(card).toContainText('V3–4');
 
   // 2. Tired is shorter
   await page.getByRole('button', { name: 'עייף' }).click();

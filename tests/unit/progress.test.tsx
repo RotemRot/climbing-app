@@ -49,7 +49,7 @@ test('pyramid rows are LTR with isolated values', async () => {
   const pyr = screen.getByRole('list', { name: 'פירמידת דרגות' });
   const rows = within(pyr).getAllByRole('listitem');
   expect(rows[0]).toHaveAttribute('dir', 'ltr');
-  expect(rows[0].textContent).toContain('V5');
+  expect(rows[0].textContent).toContain('V4–5');
   expect(rows[0].textContent).toContain('20 / 0');
 });
 

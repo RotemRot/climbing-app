@@ -1,4 +1,5 @@
 import { Num } from '../Num';
+import { formatBand } from '../../domain/grades';
 
 /** Problems per grade: filled bar = last 30 days, outline = the 30 days before. LTR rows. */
 export function Pyramid({ rows }: { rows: { grade: number; recent: number; compare: number }[] }) {
@@ -11,8 +12,8 @@ export function Pyramid({ rows }: { rows: { grade: number; recent: number; compa
       </div>
       <ul aria-label="פירמידת דרגות" style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
         {rows.map((r) => (
-          <li key={r.grade} dir="ltr" className="row" style={{ gap: 8 }} title={`V${r.grade}: ${r.recent} בעיות ב-30 הימים האחרונים, ${r.compare} לפני כן`}>
-            <span style={{ width: 28, fontWeight: 700, fontSize: 13 }}>V{r.grade}</span>
+          <li key={r.grade} dir="ltr" className="row" style={{ gap: 8 }} title={`${formatBand(r.grade)}: ${r.recent} בעיות ב-30 הימים האחרונים, ${r.compare} לפני כן`}>
+            <span style={{ width: 40, fontWeight: 700, fontSize: 13 }}>{formatBand(r.grade)}</span>
             <div style={{ flex: 1, height: 16, position: 'relative' }}>
               <div style={{ position: 'absolute', insetBlock: 0, left: 0, width: `${(r.compare / max) * 100}%`, border: '1.5px solid var(--muted)', borderRadius: 4, opacity: 0.6 }} />
               <div style={{ position: 'absolute', top: 3, bottom: 3, left: 0, width: `${(r.recent / max) * 100}%`, minWidth: r.recent ? 4 : 0, background: 'var(--accent)', borderRadius: 4 }} />

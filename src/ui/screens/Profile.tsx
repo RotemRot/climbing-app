@@ -3,6 +3,7 @@ import { useApp } from '../../app/store';
 import type { BodyArea, Equipment, Profile as P } from '../../domain/types';
 import { NumText } from '../Num';
 import { RouteIcon } from '../icons';
+import { formatBand } from '../../domain/grades';
 
 const DEFAULT: P = {
   maxGrade: 5, usualGrade: 4, breakWeeks: 0, goals: ['fitness'], sessionsPerWeek: '2-3', sessionMinutes: [60, 90],
@@ -21,7 +22,7 @@ function GradePicker({ label, from, value, onPick }: { label: string; from: numb
       <span className="label" id={`g-${from}`}>{label}</span>
       <div className="grid5" dir="ltr" role="group" aria-labelledby={`g-${from}`}>
         {[0, 1, 2, 3, 4].map((i) => (
-          <button key={i} type="button" className="grade" aria-pressed={value === from + i} onClick={() => onPick(from + i)}>V{from + i}</button>
+          <button key={i} type="button" className="grade" aria-pressed={value === from + i} onClick={() => onPick(from + i)}>{formatBand(from + i)}</button>
         ))}
       </div>
     </div>

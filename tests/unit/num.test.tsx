@@ -12,7 +12,7 @@ test('Num isolates numbers left-to-right', () => {
 import { NumText } from '../../src/ui/Num';
 
 test('NumText isolates numbers, ranges and products inside Hebrew text', () => {
-  const { container } = render(<p><NumText text={'בולדרים בנפח: עולים ל-V3–V4 · 5×10ש׳ · +2 ק״ג · −10 ק״ג'} /></p>);
-  expect([...container.querySelectorAll('bdi')].map((b) => b.textContent)).toEqual(['V3–V4', '5×10', '+2', '−10']);
-  expect(container.textContent).toBe('בולדרים בנפח: עולים ל-V3–V4 · 5×10ש׳ · +2 ק״ג · −10 ק״ג');
+  const { container } = render(<p><NumText text={'בולדרים בנפח: עולים ל-V3–4 · 5×10ש׳ · +2 ק״ג · −10 ק״ג'} /></p>);
+  expect([...container.querySelectorAll('bdi')].map((b) => b.textContent)).toEqual(['V3–4', '5×10', '+2', '−10']);
+  expect(container.textContent).toBe('בולדרים בנפח: עולים ל-V3–4 · 5×10ש׳ · +2 ק״ג · −10 ק״ג');
 });

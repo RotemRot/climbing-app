@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi } from 'vitest';
-import { buildNextSession } from '../../src/domain/session';
+import { buildNextSession, prescribedToday } from '../../src/domain/session';
 import type { ActiveSession, AppData, SessionLog } from '../../src/domain/types';
 import { loadAll } from '../../src/storage/db';
 import { DATA, PLAN, PROFILE } from '../fixtures/data';
@@ -105,6 +105,18 @@ describe('swap sheet', () => {
     expect(await block('main')).toMatchObject({ exerciseId: 'dyno_boulders', swappedFrom: 'volume_boulders' });
     expect((await loadAll()).plan!.permanentSwaps).toEqual({});
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  test('a swap on a tired day gets the tired version of the new exercise', async () => {
+    const tired = buildNextSession(PLAN, PROFILE, [], 'tired', Date.now());
+    await renderApp(seed({ plan: tired }));
+    await userEvent.click(within(await screen.findByRole('region', { name: 'בולדרים בנפח' })).getByRole('button', { name: 'החלף את בולדרים בנפח' }));
+    const d = screen.getByRole('dialog', { name: 'להחליף את: בולדרים בנפח' });
+    await userEvent.click(within(d).getByRole('radio', { name: /בולדרים דינמיים/ }));
+    await userEvent.click(within(d).getByRole('button', { name: 'החלף' }));
+    const main = tired.blocks.find((b) => b.slot === 'main')!;
+    expect((await block('main')).prescribed).toEqual(prescribedToday('dyno_boulders', PLAN, PROFILE, main.minutes, 'tired', Date.now()));
+    expect((await block('main')).prescribed).toMatchObject({ count: 8 });
   });
 
   test('swap always writes permanentSwaps', async () => {

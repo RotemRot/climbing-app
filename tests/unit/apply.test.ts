@@ -17,8 +17,8 @@ const prev = (rpe: number) => ({ ...log([], { rpe }), changes: [] });
 
 test('easy at the count cap shifts the range, with the exact Hebrew text', () => {
   const { state, changes } = applySessionLog(withVol(vol(15, 3, 4)), log([{ rating: 'easy' }]), PROFILE, NOW, []);
-  expect(state.exercises.volume_boulders.params).toEqual(vol(10, 4, 4));
-  expect(changes).toEqual([{ exerciseId: 'volume_boulders', dir: 'up', text: 'בולדרים בנפח: עולים ל-V4', reason: 'היה V3–V4 · סימנת "קל"' }]);
+  expect(state.exercises.volume_boulders.params).toEqual(vol(10, 4, 5));
+  expect(changes).toEqual([{ exerciseId: 'volume_boulders', dir: 'up', text: 'בולדרים בנפח: עולים ל-V4–5', reason: 'היה V3–4 · סימנת "קל"' }]);
 });
 
 test('easy below the cap adds problems', () => {
