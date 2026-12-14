@@ -137,3 +137,12 @@ describe('swap sheet', () => {
     expect(d.textContent).toContain('החלפת את התרגיל הזה 3 פעמים בחודש האחרון');
   });
 });
+
+test('hang added weight cannot go below 0 kg', async () => {
+  const plan = buildNextSession(PLAN, PROFILE, [], 'ok', Date.now());
+  plan.blocks = [{ slot: 'fingers', exerciseId: 'max_hang', minutes: 15, prescribed: { kind: 'hang', edgeMm: 20, assist: null, addedKg: 0, hangS: 10, restS: 180, reps: 5, sets: 1, setRestS: 180 } }];
+  await renderApp(seed({ plan, openSlot: 'fingers' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'ערוך יעד' }));
+  await userEvent.click(screen.getByRole('button', { name: 'הורד משקל' }));
+  expect((await block('fingers')).prescribed).toMatchObject({ addedKg: 0 });
+});

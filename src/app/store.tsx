@@ -30,13 +30,14 @@ function useAppState() {
   const [view, setView] = useState<View>({ tab: 'today', overlay: null });
   const ref = useRef<AppData>(EMPTY);
   const finishing = useRef(false);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     void loadAll().then((d) => {
       ref.current = d;
       setData(d);
       if (d.active) setView({ tab: 'today', overlay: 'workout' });
-    });
+    }).catch(() => setLoadError(true));
   }, []);
 
   const commit = useCallback((fn: (d: AppData) => AppData) => {
@@ -172,7 +173,7 @@ function useAppState() {
     };
   }, [commit, updateActive, updateBlock]);
 
-  return { data, view, actions };
+  return { data, view, actions, loadError };
 }
 
 type AppCtx = ReturnType<typeof useAppState>;
@@ -189,3 +190,4 @@ export function useApp() {
 }
 
 export const useAppLoaded = () => useContext(Ctx)?.data !== null;
+export const useLoadError = () => useContext(Ctx)?.loadError ?? false;

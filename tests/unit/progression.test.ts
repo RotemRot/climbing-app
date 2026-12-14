@@ -58,6 +58,11 @@ describe('strength', () => {
 
 describe('timed', () => {
   const T0 = { kind: 'timed', minutes: 15 } as const;
+  test('short blocks still move a minute at a time', () => {
+    const t3 = { kind: 'timed', minutes: 3 } as const;
+    expect(step(t3, 'up', ctx(t3))).toEqual({ kind: 'timed', minutes: 4 });
+    expect(step({ kind: 'timed', minutes: 5 }, 'down', ctx(t3))).toEqual({ kind: 'timed', minutes: 4 });
+  });
   test('up is +10% rounded', () => expect(step(T0, 'up', ctx(T0))).toEqual({ kind: 'timed', minutes: 17 }));
   test('down is −10% rounded, not below initial', () => {
     expect(step({ kind: 'timed', minutes: 20 }, 'down', ctx(T0))).toEqual({ kind: 'timed', minutes: 18 });

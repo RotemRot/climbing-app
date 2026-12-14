@@ -6,6 +6,7 @@ import { Pyramid } from '../charts/Pyramid';
 import { WeeklyMinutes } from '../charts/WeeklyMinutes';
 import { ForwardIcon } from '../icons';
 import { Num, NumText } from '../Num';
+import { useForegroundNow } from '../useNow';
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
@@ -28,7 +29,7 @@ function Section({ title, sub, children }: { title: string; sub?: string; childr
 
 export function Progress() {
   const { data, actions } = useApp();
-  const now = useMemo(() => Date.now(), []);
+  const now = useForegroundNow();
   const s = data.sessions;
   const k = useMemo(() => kpis(s, now), [s, now]);
   const pyr = useMemo(() => pyramid(s, now), [s, now]);

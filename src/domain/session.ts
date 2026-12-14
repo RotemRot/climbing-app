@@ -1,6 +1,5 @@
 import { defaultParams } from './defaults';
 import { exerciseById, GOAL_NAMES } from './exercises';
-import { shiftDown } from './grades';
 import { alternativesFor, blockedAreas, isUsable, type AltOpts } from './swap';
 import { PHASE_ROTATION, TEMPLATES } from './templates';
 import type { Params, PlannedSession, PlanState, Profile, Readiness, SessionBlock, SessionLog, Template, TemplateBlock } from './types';
@@ -139,7 +138,8 @@ export function buildNextSession(state: PlanState, profile: Profile, history: Se
     blocks = blocks.map((b) => {
       const s = scaleBlock(b, 0.8);
       if (s.prescribed.kind !== 'problems') return s;
-      const [gradeLow, gradeHigh] = shiftDown(s.prescribed.gradeLow, s.prescribed.gradeHigh);
+      const gradeHigh = Math.max(0, s.prescribed.gradeHigh - 1);
+      const gradeLow = Math.min(s.prescribed.gradeLow, gradeHigh);
       return { ...s, prescribed: { ...s.prescribed, gradeLow, gradeHigh } };
     });
     while (blocks.reduce((n, b) => n + b.minutes, 0) > 65 && blocks.some((b) => b.slot === 'accessory')) {

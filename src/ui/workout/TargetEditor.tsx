@@ -20,7 +20,7 @@ function fields(p: Params): Field[] {
       return [
         p.assist !== null
           ? f('רמת עומס', ASSIST_NAMES[p.assist], 'עומס', (d) => ({ ...p, assist: clamp(p.assist! + d, 1, 4) as AssistLevel }))
-          : f('תוספת משקל', `${p.addedKg} ק״ג`, 'משקל', (d) => ({ ...p, addedKg: p.addedKg + d })),
+          : f('תוספת משקל', `${p.addedKg} ק״ג`, 'משקל', (d) => ({ ...p, addedKg: Math.max(0, p.addedKg + d) })),
         f('אחיזה', `${p.edgeMm} מ״מ`, 'אחיזה', (d) => {
           const i = clamp(EDGES.indexOf(p.edgeMm) - d, 0, EDGES.length - 1);
           return { ...p, edgeMm: EDGES[i] };

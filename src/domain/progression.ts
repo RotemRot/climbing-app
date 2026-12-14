@@ -59,7 +59,8 @@ export function step(p: Params, dir: StepDir, ctx: StepCtx): Params {
     case 'strength': return stepStrength(p, dir, i as StrengthParams);
     case 'timed': {
       const floor = (i as typeof p).minutes;
-      return { kind: 'timed', minutes: dir === 'down' ? Math.max(floor, Math.round(p.minutes / 1.1)) : Math.round(p.minutes * 1.1) };
+      // at least one minute per step, or short blocks never move
+      return { kind: 'timed', minutes: dir === 'down' ? Math.max(floor, Math.min(p.minutes - 1, Math.round(p.minutes / 1.1))) : Math.max(p.minutes + 1, Math.round(p.minutes * 1.1)) };
     }
   }
 }

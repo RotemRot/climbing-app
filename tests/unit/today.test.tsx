@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { AppData, SessionLog } from '../../src/domain/types';
 import { loadAll } from '../../src/storage/db';
 import { DATA, PLAN } from '../fixtures/data';
@@ -78,4 +78,21 @@ test('info button explains how to do the exercise', async () => {
   expect(within(dialog).getByText(/כל בעיה צריכה להיסגר בניסיון/)).toBeInTheDocument();
   await userEvent.click(within(dialog).getByRole('button', { name: 'סגור' }));
   expect(screen.queryByRole('dialog')).toBeNull();
+});
+
+test('coming back to the app after days refreshes Today', async () => {
+  await renderApp(seed({ sessions: [past(1)] }));
+  expect(await findFullText('עבר יום אחד מהאימון האחרון')).not.toHaveLength(0);
+  const later = Date.now() + 7 * DAY;
+  const spy = vi.spyOn(Date, 'now').mockReturnValue(later);
+  document.dispatchEvent(new Event('visibilitychange'));
+  expect(await findFullText('עברו 8 ימים מהאימון האחרון')).not.toHaveLength(0);
+  expect(screen.getByRole('button', { name: 'עייף' })).toHaveAttribute('aria-pressed', 'true');
+  spy.mockRestore();
+});
+
+test('a session with no usable exercises cannot be started', async () => {
+  await renderApp(seed({ profile: { ...DATA.profile!, equipment: [] } }));
+  expect(await screen.findByText(/אין תרגילים שמתאימים לציוד/)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /התחל אימון/ })).toBeDisabled();
 });

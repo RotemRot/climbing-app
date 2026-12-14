@@ -8,7 +8,7 @@ import { renderApp } from './helpers';
 
 vi.mock('idb-keyval', async (orig) => {
   const real = await orig<typeof import('idb-keyval')>();
-  return { ...real, set: vi.fn(real.set), setMany: vi.fn(real.setMany) };
+  return { ...real, get: vi.fn(real.get), set: vi.fn(real.set), setMany: vi.fn(real.setMany) };
 });
 
 test('finishing writes plan, sessions and active in one transaction', async () => {
@@ -32,4 +32,10 @@ test('a failed save warns the user instead of failing silently', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
   await userEvent.click(screen.getByRole('button', { name: /התחל אימון/ }));
   await vi.waitFor(() => expect(alert).toHaveBeenCalledWith(expect.stringContaining('השמירה נכשלה')));
+});
+
+test('storage that cannot be read shows a Hebrew error, not a blank app', async () => {
+  vi.mocked(idb.get).mockRejectedValueOnce(new Error('blocked'));
+  await renderApp(DATA);
+  expect(await screen.findByRole('alert')).toHaveTextContent('לא הצלחנו לפתוח את הנתונים');
 });

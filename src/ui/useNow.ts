@@ -11,3 +11,14 @@ export function useNow(ms = 1000, active = true) {
   }, [ms, active]);
   return now;
 }
+
+/** The time the app was last brought to the foreground: an installed PWA can sit in memory for days. */
+export function useForegroundNow() {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const onShow = () => document.visibilityState === 'visible' && setNow(Date.now());
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, []);
+  return now;
+}

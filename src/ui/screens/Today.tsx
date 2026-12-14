@@ -10,6 +10,7 @@ import { InfoButton } from '../ExerciseInfo';
 import { GOAL_COLORS } from '../goalColors';
 import { Hold, PencilIcon, PlayIcon, RefreshIcon } from '../icons';
 import { Num, NumText } from '../Num';
+import { useForegroundNow } from '../useNow';
 import { WallArt } from '../WallArt';
 
 const READINESS: [Readiness, string][] = [['tired', 'עייף'], ['ok', 'רגיל'], ['fresh', 'מלא אנרגיה']];
@@ -30,13 +31,19 @@ function sinceText(days: number | null) {
 }
 
 export function Today() {
+  const now = useForegroundNow();
+  // a new day re-suggests readiness; the same day keeps the user's pick
+  return <TodayAt key={new Date(now).toDateString()} now={now} />;
+}
+
+function TodayAt({ now }: { now: number }) {
   const { data, actions } = useApp();
   const plan = data.plan!;
-  const now = useMemo(() => Date.now(), []);
   const suggested = useMemo(() => suggestReadiness(data.sessions, plan, now), [data.sessions, plan, now]);
   const [readiness, setReadiness] = useState<Readiness>(suggested.readiness);
   const session = useMemo(() => buildNextSession(plan, data.profile!, data.sessions, readiness, now), [plan, data.profile, data.sessions, readiness, now]);
   const suggestion = evaluateSuggestion(plan, data.sessions, now);
+  const empty = session.blocks.length === 0;
   const last = data.sessions.at(-1);
   const week = Math.floor((now - plan.phaseStartedAt) / WEEK) + 1;
   const weeks = PHASE_WEEKS[plan.phase];
@@ -116,6 +123,7 @@ export function Today() {
               );
             })}
           </ul>
+          {empty && <span className="small" style={{ color: 'var(--yellow)' }}>אין תרגילים שמתאימים לציוד שסימנת. עדכן את הציוד במסך הפרופיל.</span>}
           {session.notes.map((n) => <span key={n} className="small" style={{ color: 'var(--yellow)' }}><NumText text={n} /></span>)}
         </div>
       </section>
@@ -136,9 +144,9 @@ export function Today() {
           <button type="button" className="btn primary grow" onClick={actions.resume}><PlayIcon size={18} />המשך אימון</button>
         ) : (
           <>
-            <button type="button" className="btn primary grow" onClick={() => actions.startSession(session)}><PlayIcon size={18} />התחל אימון</button>
+            <button type="button" className="btn primary grow" disabled={empty} onClick={() => actions.startSession(session)}><PlayIcon size={18} />התחל אימון</button>
             <button type="button" className="icon-btn" style={{ width: 56, height: 56, borderRadius: 16, background: 'var(--card)', border: '1px solid var(--border)' }}
-              aria-label="ערוך את האימון לפני שמתחילים" onClick={() => actions.startSession(session, true)}>
+              aria-label="ערוך את האימון לפני שמתחילים" disabled={empty} onClick={() => actions.startSession(session, true)}>
               <PencilIcon size={20} />
             </button>
           </>

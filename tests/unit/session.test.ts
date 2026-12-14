@@ -29,6 +29,11 @@ test('first session is P1A with volume V3–V4 ×10 and min_hang assist 1', () =
   expect(block(s, 'fingers')).toMatchObject({ exerciseId: 'min_hang', prescribed: { assist: 1 } });
 });
 
+test('no usable equipment leaves an empty session, not a crash', () => {
+  const s = buildNextSession(plan(), { ...PROFILE, equipment: [] }, [], 'ok', NOW);
+  expect(Array.isArray(s.blocks)).toBe(true);
+});
+
 test('next session follows the queue', () => {
   expect(buildNextSession(plan({ queue: ['P1B', 'P1C', 'P1A'] }), PROFILE, [], 'ok', NOW).templateId).toBe('P1B');
 });
@@ -57,6 +62,15 @@ describe('readiness', () => {
   test('fresh adds no bonus while pain is active', () => {
     const s = buildNextSession(plan({ pain: { areas: ['elbow'], sessionsLeft: 1, askAgain: true } }), PROFILE, [], 'fresh', NOW);
     expect(block(s, 'bonus')).toBeUndefined();
+  });
+
+  test('tired on a single grade lowers it, and never below V0', () => {
+    const at = (g: number) => {
+      const p = { kind: 'problems', count: 10, gradeLow: g, gradeHigh: g } as const;
+      return block(buildNextSession(plan({ exercises: { volume_boulders: { params: p, initial: p, streak: null } } }), PROFILE, [], 'tired', NOW), 'main')!.prescribed;
+    };
+    expect(at(4)).toMatchObject({ gradeLow: 3, gradeHigh: 3 });
+    expect(at(0)).toMatchObject({ gradeLow: 0, gradeHigh: 0 });
   });
 
   test('suggestReadiness: tired after 7 days off, with the reason', () => {

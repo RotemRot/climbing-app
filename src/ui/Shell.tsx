@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { useApp, useAppLoaded, type Tab } from '../app/store';
+import { useApp, useAppLoaded, useLoadError, type Tab } from '../app/store';
 import { exerciseById } from '../domain/exercises';
 import { elapsedMs, formatClock } from '../domain/timer';
 import { ChartIcon, Hold, RouteIcon, UserIcon } from './icons';
@@ -64,5 +64,13 @@ function ShellInner() {
 }
 
 export function Shell() {
-  return useAppLoaded() ? <ShellInner /> : null;
+  const loaded = useAppLoaded();
+  if (useLoadError()) {
+    return (
+      <main className="screen">
+        <p role="alert">לא הצלחנו לפתוח את הנתונים בטלפון. אם הדפדפן במצב גלישה פרטית, פתח את האפליקציה במצב רגיל. אחרת סגור אותה לגמרי ונסה שוב.</p>
+      </main>
+    );
+  }
+  return loaded ? <ShellInner /> : null;
 }
