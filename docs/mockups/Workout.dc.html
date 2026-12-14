@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>אימון פעיל — סימון וטיימר</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B0C0E}
+a{color:#FF8A3D}a:hover{color:#FFB37D}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div dir="rtl" style="width: 390px; height: 844px; background: #121417; color: #F2EFE9; font-family: Rubik, system-ui, sans-serif; position: relative; overflow: hidden; box-sizing: border-box">
+  <div style="padding: 14px 16px 0; display: flex; align-items: center; gap: 10px">
+    <a href="Plan.dc.html" aria-label="מזער את האימון והמשך לנווט" style="width: 44px; height: 44px; border-radius: 12px; background: #1C1F24; display: flex; align-items: center; justify-content: center">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F2EFE9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </a>
+    <div style="flex: 1; display: flex; flex-direction: column">
+      <span style="font-size: 12px; color: #A3A9B2">שלב 1 · אימון 5</span>
+      <span style="font-size: 18px; font-weight: 800">נפח וטכניקה</span>
+    </div>
+    <button type="button" onClick="{{toggleRun}}" aria-label="{{runLabel}}" style="height: 44px; border-radius: 999px; background: #1C1F24; border: 1px solid #2C3038; color: #F2EFE9; padding: 0 8px 0 14px; display: flex; align-items: center; gap: 8px">
+      <span style="font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; direction: ltr">{{elapsed}}</span>
+      <span style="width: 30px; height: 30px; border-radius: 50%; background: #2C3038; display: flex; align-items: center; justify-content: center">
+        <sc-if value="{{running}}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="#F2EFE9"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg></sc-if>
+        <sc-if value="{{paused}}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="#FF8A3D"><path d="M19 12 7 20V4z"/></svg></sc-if>
+      </span>
+    </button>
+  </div>
+  <div style="padding: 10px 16px 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+    <sc-for list="{{segs}}" as="s" hint-placeholder-count="4"><div style="{{s.style}}"></div></sc-for>
+  </div>
+
+  <div style="padding: 12px 16px 0; display: flex; flex-direction: column; gap: 8px">
+    <div style="background: #1A1D21; border-radius: 14px; padding: 0 14px; height: 44px; display: flex; align-items: center; gap: 10px">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2EC4B6"/><path d="m7 12 3.5 3.5L17 9" fill="none" stroke="#121417" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span style="flex: 1; font-size: 14px; color: #A3A9B2">חימום ותנועה · 15 דק׳</span>
+      <span style="font-size: 12px; font-weight: 700; background: #F5C518; color: #121417; padding: 3px 9px; border-radius: 999px">בדיוק</span>
+    </div>
+
+    <sc-if value="{{volOpen}}" hint-placeholder-val="{{ false }}">
+      <div style="background: #1C1F24; border: 1.5px solid #FF8A3D; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 3px">
+          <span style="font-size: 21px; font-weight: 800">בולדרים בנפח</span>
+          <span style="font-size: 13px; color: #A3A9B2">12 בעיות · V3–V4 · מנוחה של 2 דק׳ בין בעיות</span>
+        </div>
+        <div dir="ltr" style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{holds}}" as="h" hint-placeholder-count="12">
+            <button type="button" onClick="{{h.tap}}" aria-label="{{h.label}}" aria-pressed="{{h.on}}" style="height: 44px; border-radius: 12px; background: #23272E; border: 0; display: flex; align-items: center; justify-content: center; padding: 0">
+              <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24"><path d="M5 9c1-4 5-6 9-5s6 5 5 9-5 7-9 6-6-6-5-10z" fill="{{h.fill}}"/><circle cx="12" cy="12" r="2" fill="#23272E"/></svg>
+            </button>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+          <sc-for list="{{volRates}}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.style}}">{{r.label}}</button></sc-for>
+        </div>
+        <button type="button" onClick="{{goHang}}" style="height: 48px; border-radius: 14px; background: #F2EFE9; color: #121417; border: 0; font-size: 15px; font-weight: 800">סיים ועבור לתלייה</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{volClosed}}" hint-placeholder-val="{{ true }}">
+      <button type="button" onClick="{{openVol}}" style="background: #1A1D21; border: 0; border-radius: 14px; padding: 0 14px; height: 44px; display: flex; align-items: center; gap: 10px; color: #A3A9B2">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#2EC4B6"/><path d="m7 12 3.5 3.5L17 9" fill="none" stroke="#121417" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span style="flex: 1; text-align: right; font-size: 14px">בולדרים בנפח · {{done}}/12</span>
+        <span style="font-size: 12px; font-weight: 700; background: #2EC4B6; color: #121417; padding: 3px 9px; border-radius: 999px">קל</span>
+      </button>
+    </sc-if>
+
+    <sc-if value="{{hangOpen}}" hint-placeholder-val="{{ true }}">
+      <div style="background: #1C1F24; border: 1.5px solid #F5C518; border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+        <div style="display: flex; align-items: flex-start; justify-content: space-between">
+          <div style="display: flex; flex-direction: column; gap: 3px">
+            <span style="font-size: 11px; font-weight: 700; color: #F5C518">עכשיו · האנגבורד</span>
+            <span style="font-size: 21px; font-weight: 800">תלייה מינימלית</span>
+          </div>
+          <a href="Swap.dc.html" aria-label="החלף את תלייה מינימלית" style="width: 44px; height: 44px; border-radius: 12px; background: #23272E; display: flex; align-items: center; justify-content: center">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F2EFE9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></a>
+        </div>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <span style="font-size: 12px; background: #23272E; border-radius: 8px; padding: 5px 9px">אחיזה 20 מ״מ</span>
+          <span style="font-size: 12px; background: #23272E; border-radius: 8px; padding: 5px 9px">חצי כיווץ</span>
+          <span style="font-size: 12px; background: #23272E; border-radius: 8px; padding: 5px 9px">משקל גוף ⁦−10⁩ ק״ג</span>
+          <span style="font-size: 12px; background: #23272E; border-radius: 8px; padding: 5px 9px">10ש׳ תלייה · 50ש׳ מנוחה × 5</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 16px">
+          <div style="position: relative; width: 156px; height: 156px; flex: none">
+            <svg aria-hidden="true" width="156" height="156" viewBox="0 0 156 156" style="transform: rotate(-90deg)">
+              <circle cx="78" cy="78" r="68" fill="none" stroke="#2C3038" stroke-width="10"/>
+              <circle cx="78" cy="78" r="68" fill="none" stroke="{{ringColor}}" stroke-width="10" stroke-linecap="round" stroke-dasharray="427.3" stroke-dashoffset="{{ringOffset}}"/>
+            </svg>
+            <div role="timer" aria-live="polite" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+              <span style="font-size: 13px; font-weight: 700; color: {{ringColor}}">{{phaseLabel}}</span>
+              <span style="font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1">{{left}}</span>
+              <span style="font-size: 12px; color: #A3A9B2">חזרה {{rep}} מתוך 5</span>
+            </div>
+          </div>
+          <div style="flex: 1; display: flex; flex-direction: column; gap: 8px">
+            <button type="button" onClick="{{toggleHang}}" style="height: 56px; border-radius: 16px; background: #F5C518; color: #121417; border: 0; font-size: 16px; font-weight: 800">{{hangBtn}}</button>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+              <button type="button" onClick="{{resetHang}}" style="height: 44px; border-radius: 12px; background: #23272E; color: #F2EFE9; border: 0; font-size: 13px">אפס</button>
+              <button type="button" onClick="{{skipPhase}}" style="height: 44px; border-radius: 12px; background: #23272E; color: #F2EFE9; border: 0; font-size: 13px">דלג שלב</button>
+            </div>
+            <span style="font-size: 11px; color: #A3A9B2; line-height: 1.4">צפצוף 3-2-1 לפני כל תלייה. המסך נשאר דולק.</span>
+          </div>
+        </div>
+        <sc-if value="{{hangDone}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; flex-direction: column; gap: 8px; border-top: 1px solid #2C3038; padding-top: 10px">
+            <span style="font-size: 14px; font-weight: 700">איך היה?</span>
+            <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+              <sc-for list="{{hangRates}}" as="r" hint-placeholder-count="4"><button type="button" onClick="{{r.pick}}" aria-pressed="{{r.on}}" style="{{r.style}}">{{r.label}}</button></sc-for>
+            </div>
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{hangClosed}}" hint-placeholder-val="{{ false }}">
+      <button type="button" onClick="{{goHang}}" style="background: #1A1D21; border: 0; border-radius: 16px; padding: 10px 14px; min-height: 56px; display: flex; align-items: center; gap: 10px; color: #F2EFE9">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M5 9c1-4 5-6 9-5s6 5 5 9-5 7-9 6-6-6-5-10z" fill="#F5C518"/><circle cx="12" cy="12" r="2" fill="#1A1D21"/></svg>
+        <span style="flex: 1; display: flex; flex-direction: column; text-align: right"><span style="font-size: 15px">תלייה מינימלית</span><span style="font-size: 12px; color: #A3A9B2">20 מ״מ · ⁦5×10⁩ש׳ · נפתח עם טיימר</span></span>
+      </button>
+    </sc-if>
+    <div style="background: #1A1D21; border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; gap: 10px">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M5 9c1-4 5-6 9-5s6 5 5 9-5 7-9 6-6-6-5-10z" fill="#A66BFF"/><circle cx="12" cy="12" r="2" fill="#1A1D21"/></svg>
+      <div style="flex: 1; display: flex; flex-direction: column">
+        <span style="font-size: 15px">ליבה ושרירים נגדיים</span>
+        <span style="font-size: 12px; color: #A3A9B2">שכיבות סמיכה · הרמות רגליים · 20 דק׳</span>
+      </div>
+      <a href="Swap.dc.html" aria-label="החלף את ליבה ושרירים נגדיים" style="width: 44px; height: 44px; border-radius: 12px; background: #23272E; display: flex; align-items: center; justify-content: center">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F2EFE9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h14l-4-4M20 16H6l4 4"/></svg></a>
+    </div>
+  </div>
+
+  <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 12px 16px 20px; background: #16191D; border-top: 1px solid #23272E; display: flex; gap: 10px">
+    <button type="button" style="height: 52px; padding: 0 16px; border-radius: 14px; background: #1C1F24; color: #F2EFE9; border: 1px solid #2C3038; font-size: 14px; font-weight: 500">+ תרגיל</button>
+    <a href="Summary.dc.html" style="flex: 1; height: 52px; border-radius: 14px; background: #F2EFE9; color: #121417; text-decoration: none; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center">סיים אימון</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  advance(s) {
+    const LEN = this.LEN;
+    if (s.phase === 'prep') return { phase: 'hang', left: LEN.hang };
+    if (s.phase === 'hang') return s.rep >= 5 ? { phase: 'done', left: 0, hangRun: false } : { phase: 'rest', left: LEN.rest };
+    if (s.phase === 'rest') return { phase: 'hang', left: LEN.hang, rep: s.rep + 1 };
+    return {};
+  }
+  mmss(t) { return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
+  constructor(p) {
+    super(p);
+    this.LEN = { prep: 5, hang: 10, rest: 50 };
+    this.state = { elapsed: 32 * 60 + 10, running: true, open: 'hang', done: 12, volRate: 'easy', hangRate: null,
+      phase: 'prep', left: this.LEN.prep, rep: 1, hangRun: false };
+  }
+  componentDidMount() {
+    this.iv = setInterval(() => this.setState((s) => {
+      const n = s.running ? { elapsed: s.elapsed + 1 } : {};
+      if (s.hangRun && s.running && s.phase !== 'done') Object.assign(n, s.left > 1 ? { left: s.left - 1 } : this.advance(s));
+      return n;
+    }), 1000);
+  }
+  componentWillUnmount() { clearInterval(this.iv); }
+  rates(cur, key) {
+    const opts = [['easy', 'קל', '#2EC4B6'], ['right', 'בדיוק', '#F5C518'], ['hard', 'קשה', '#FF8A3D'], ['fail', 'לא סיימתי', '#FF6B6B']];
+    return opts.map(([id, label, c]) => ({ label, on: cur === id ? 'true' : 'false', pick: () => this.setState({ [key]: id }),
+      style: 'height: 44px; border-radius: 12px; font-size: 13px; font-weight: 700; padding: 0 2px; ' + (cur === id ? 'background: ' + c + '; color: #121417; border: 1px solid ' + c : 'background: #23272E; color: #F2EFE9; border: 1px solid #2C3038') }));
+  }
+  renderVals() {
+    const s = this.state;
+    const phaseLen = this.LEN[s.phase] || 1;
+    const ringColor = s.phase === 'hang' ? '#F5C518' : s.phase === 'rest' ? '#2EC4B6' : s.phase === 'done' ? '#2EC4B6' : '#F2EFE9';
+    const phaseLabel = { prep: 'היכון', hang: 'תלייה!', rest: 'מנוחה', done: 'סיימת' }[s.phase];
+    const segColors = ['#2EC4B6', s.open === 'vol' ? '#FF8A3D' : '#2EC4B6', s.open === 'hang' ? '#F5C518' : '#2C3038', '#2C3038'];
+    return {
+      elapsed: this.mmss(s.elapsed), running: s.running, paused: !s.running,
+      runLabel: s.running ? 'השהה את טיימר האימון' : 'המשך את טיימר האימון',
+      toggleRun: () => this.setState({ running: !s.running }),
+      segs: segColors.map((c) => ({ style: 'height: 5px; border-radius: 3px; background: ' + c })),
+      volOpen: s.open === 'vol', volClosed: s.open !== 'vol', hangOpen: s.open === 'hang', hangClosed: s.open !== 'hang',
+      openVol: () => this.setState({ open: 'vol' }), goHang: () => this.setState({ open: 'hang' }),
+      done: s.done,
+      holds: Array.from({ length: 12 }, (_, i) => ({ fill: i < s.done ? '#FF8A3D' : '#3A3F48', on: i < s.done ? 'true' : 'false', label: 'בעיה ' + (i + 1),
+        tap: () => this.setState({ done: i === s.done - 1 ? i : i + 1 }) })),
+      volRates: this.rates(s.volRate, 'volRate'), hangRates: this.rates(s.hangRate, 'hangRate'),
+      ringColor, phaseLabel, rep: s.rep,
+      left: s.phase === 'done' ? '✓' : s.left,
+      ringOffset: s.phase === 'done' ? 0 : (427.3 * (1 - s.left / phaseLen)).toFixed(1),
+      hangDone: s.phase === 'done',
+      hangBtn: s.phase === 'done' ? 'שוב' : s.hangRun ? 'השהה' : 'התחל',
+      toggleHang: () => this.setState(s.phase === 'done' ? { phase: 'prep', left: this.LEN.prep, rep: 1, hangRun: true } : { hangRun: !s.hangRun }),
+      resetHang: () => this.setState({ phase: 'prep', left: this.LEN.prep, rep: 1, hangRun: false }),
+      skipPhase: () => this.setState(this.advance(s))
+    };
+  }
+}
+</script>
+</body>
+</html>
