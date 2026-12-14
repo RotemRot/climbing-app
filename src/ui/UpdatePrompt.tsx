@@ -11,9 +11,8 @@ export function UpdatePrompt() {
   if (!needRefresh) return null;
   return (
     <div role="alert" className="toast">
-      <span className="grow">גרסה חדשה הותקנה</span>
+      <button type="button" className="btn primary grow" onClick={() => void updateServiceWorker(true)}>עדכון גרסה, לחץ לרענן</button>
       <button type="button" className="btn ghost" onClick={() => setNeedRefresh(false)}>אחר כך</button>
-      <button type="button" className="btn primary" onClick={() => void updateServiceWorker(true)}>רענן</button>
     </div>
   );
 }

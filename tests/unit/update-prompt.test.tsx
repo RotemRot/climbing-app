@@ -19,8 +19,7 @@ test('nothing shows until a new version is waiting', () => {
 test('refresh activates the new version; later hides the prompt', async () => {
   needRefresh = true;
   render(<UpdatePrompt />);
-  expect(screen.getByRole('alert')).toHaveTextContent('גרסה חדשה הותקנה');
-  await userEvent.click(screen.getByRole('button', { name: 'רענן' }));
+  await userEvent.click(screen.getByRole('button', { name: 'עדכון גרסה, לחץ לרענן' }));
   expect(update).toHaveBeenCalledWith(true);
   await userEvent.click(screen.getByRole('button', { name: 'אחר כך' }));
   expect(setNeedRefresh).toHaveBeenCalledWith(false);
