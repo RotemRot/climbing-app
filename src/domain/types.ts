@@ -21,6 +21,8 @@ export interface Exercise {
   id: string;
   name: string;
   hint: string;
+  /** Step-by-step how to perform it, shown from the ⓘ button. */
+  howTo: string[];
   goal: Goal;
   kind: Params['kind'];
   equipment: Equipment[];

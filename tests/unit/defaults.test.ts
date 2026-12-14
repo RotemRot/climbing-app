@@ -3,7 +3,7 @@ import { defaultParams } from '../../src/domain/defaults';
 import { exerciseById } from '../../src/domain/exercises';
 import { PROFILE } from '../fixtures/data';
 
-const d = (id: string, phase: 1 | 2 | 3 = 1, minutes?: number) => defaultParams(exerciseById(id), PROFILE, phase, minutes);
+const d = (id: string, phase: 1 | 2 | 3 = 1, minutes?: number) => defaultParams(exerciseById(id)!, PROFILE, phase, minutes);
 
 test('volume starts at usual−2 to usual−1, 10 problems', () => {
   expect(d('volume_boulders')).toEqual({ kind: 'problems', count: 10, gradeLow: 3, gradeHigh: 4 });
@@ -22,7 +22,7 @@ test('min_hang start after 8-week break is assist 1', () => {
 });
 
 test('min_hang assist level follows break length', () => {
-  const at = (breakWeeks: number) => (defaultParams(exerciseById('min_hang'), { ...PROFILE, breakWeeks }, 1) as { assist: number }).assist;
+  const at = (breakWeeks: number) => (defaultParams(exerciseById('min_hang')!, { ...PROFILE, breakWeeks }, 1) as { assist: number }).assist;
   expect([at(10), at(8), at(6), at(4), at(3), at(0)]).toEqual([1, 1, 2, 2, 3, 3]);
 });
 

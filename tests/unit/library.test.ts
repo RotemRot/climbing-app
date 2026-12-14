@@ -13,7 +13,7 @@ test('exercise ids are unique', () => {
 test('every preferred exercise exists, matches its block goal and is allowed in the phase', () => {
   for (const t of Object.values(TEMPLATES)) {
     for (const b of t.blocks) {
-      const ex = exerciseById(b.preferred);
+      const ex = exerciseById(b.preferred)!;
       expect(ex, `${t.id}.${b.slot}`).toBeDefined();
       expect(ex.goal, `${t.id}.${b.slot}`).toBe(b.goal);
       expect(ex.phases, `${t.id}.${b.slot}`).toContain(t.phase);
@@ -41,4 +41,12 @@ test('template minutes match the spec', () => {
 
 test('phase rotation is A, B, C', () => {
   expect(PHASE_ROTATION).toEqual({ 1: ['P1A', 'P1B', 'P1C'], 2: ['P2A', 'P2B', 'P2C'], 3: ['P3A', 'P3B', 'P3C'] });
+});
+
+test('every exercise has how-to steps', () => {
+  for (const e of EXERCISES) expect(e.howTo?.length ?? 0, e.id).toBeGreaterThanOrEqual(2);
+});
+
+test('exerciseById returns undefined for an id that left the library', () => {
+  expect(exerciseById('removed_in_v2')).toBeUndefined();
 });
