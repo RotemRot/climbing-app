@@ -3,7 +3,7 @@ import { exerciseById } from './exercises';
 import { changedPart, paramSummary, RATING_LABELS } from './format';
 import { rate, step } from './progression';
 import { PHASE_ROTATION } from './templates';
-import type { Change, ExerciseState, PlanState, Profile, SessionLog } from './types';
+import type { Change, ExerciseState, PlanState, Profile, Rating, SessionBlock, SessionLog } from './types';
 
 /**
  * Applies a finished session to the plan: per-exercise progression from ratings (8.4),
@@ -78,4 +78,15 @@ export function applySessionLog(
   while (queue.length < 3) queue.push(rot[rotation++ % rot.length]);
 
   return { state: { ...state, exercises, pain, queue, rotation }, changes };
+}
+
+/** What the next session's target would be after this rating, for the live hint under the rating buttons. */
+export function nextTimePreview(state: PlanState, profile: Profile, b: SessionBlock, rating: Rating): string {
+  const ex = exerciseById(b.exerciseId);
+  if (!ex) return '';
+  const saved = state.exercises[ex.id];
+  const base = b.edited ? b.prescribed : saved && saved.params.kind === ex.kind ? saved.params : defaultParams(ex, profile, state.phase, b.minutes);
+  const es: ExerciseState = b.edited || !saved ? { params: base, initial: base, streak: null } : saved;
+  const r = rate(es, rating, { phase: state.phase, bodyWeightKg: profile.bodyWeightKg });
+  return r.dir === 'same' ? 'בפעם הבאה: אותו יעד' : `בפעם הבאה: ${changedPart(es.params, r.state.params)[0]}`;
 }

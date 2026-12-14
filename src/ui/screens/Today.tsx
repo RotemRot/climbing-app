@@ -47,8 +47,8 @@ export function Today() {
     <main className={data.active ? 'screen with-mini' : 'screen'}>
       <div className="col" style={{ gap: 10 }}>
         <div className="row between small muted" style={{ fontSize: 13 }}>
-          <NumText text={date} />
-          <span className="row" style={{ gap: 6 }}><RefreshIcon size={14} style={{ color: 'var(--teal)' }} /><NumText text={sinceText(last ? daysBetween(last.endedAt, now) : null)} /></span>
+          <span><NumText text={date} /></span>
+          <span className="row" style={{ gap: 6 }}><RefreshIcon size={14} style={{ color: 'var(--teal)' }} /><span><NumText text={sinceText(last ? daysBetween(last.endedAt, now) : null)} /></span></span>
         </div>
         <h1 style={{ fontSize: 32 }}>האימון הבא</h1>
         <div className="card col" style={{ padding: '10px 12px', borderRadius: 14 }}>
