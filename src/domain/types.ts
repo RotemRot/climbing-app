@@ -44,3 +44,62 @@ export interface Profile {
   injuries: BodyArea[];
   bodyWeightKg: number;
 }
+
+export interface Change {
+  exerciseId?: string;
+  dir: 'up' | 'same' | 'down';
+  /** Hebrew, e.g. 'בולדרים בנפח: עולים ל-V4' */
+  text: string;
+  /** Hebrew, e.g. 'היה V3–V4 · סימנת "קל"' */
+  reason: string;
+}
+export interface SessionBlock {
+  slot: string;
+  exerciseId: string;
+  minutes: number;
+  prescribed: Params;
+  done?: number;
+  setsDone?: number;
+  rating?: Rating;
+  swappedFrom?: string;
+  skipped?: boolean;
+  bonus?: boolean;
+}
+export interface PlannedSession { templateId: TemplateId; name: string; readiness: Readiness; blocks: SessionBlock[]; minutes: number; notes: string[] }
+export interface SessionLog extends PlannedSession {
+  id: string;
+  startedAt: number;
+  endedAt: number;
+  pausedMs: number;
+  rpe: number;
+  pain: BodyArea[];
+  notesText: string;
+  changes: Change[];
+  phase: Phase;
+  deload: boolean;
+}
+export interface Pause { from: number; to?: number }
+export interface ActiveSession {
+  plan: PlannedSession;
+  startedAt: number;
+  pauses: Pause[];
+  openSlot: string;
+  hang: { slot: string; startedAt: number; pauses: Pause[] } | null;
+}
+export interface ExerciseState { params: Params; initial: Params; streak: { rating: Rating; count: number } | null }
+export interface Suggestion { type: 'phase' | 'deload'; to?: Phase; reason: string }
+export interface PlanState {
+  phase: Phase;
+  phaseStartedAt: number;
+  rotation: number;
+  queue: TemplateId[];
+  exercises: Record<string, ExerciseState>;
+  permanentSwaps: Record<string, string>;
+  removed: string[];
+  pain: { areas: BodyArea[]; sessionsLeft: number; askAgain: boolean };
+  lastDeloadAt: number | null;
+  deloadUntil: number | null;
+  suggestion: Suggestion | null;
+  dismissedUntil: number | null;
+}
+export interface AppData { profile: Profile | null; plan: PlanState | null; sessions: SessionLog[]; active: ActiveSession | null }
