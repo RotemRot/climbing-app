@@ -14,6 +14,8 @@ export type Tab = 'today' | 'plan' | 'progress' | 'profile';
 export type Overlay = null | 'workout' | 'swap' | 'summary' | 'session-detail';
 export interface View { tab: Tab; overlay: Overlay; param?: string }
 
+const byDate = (list: SessionLog[]) => [...list].sort((a, b) => a.endedAt - b.endedAt);
+
 const EMPTY: AppData = { profile: null, plan: null, sessions: [], active: null };
 
 function persist(prev: AppData, next: AppData) {
@@ -161,8 +163,13 @@ function useAppState() {
           ...d,
           plan: { ...d.plan!, pain: stillHurts ? { ...d.plan!.pain, sessionsLeft: Math.max(1, d.plan!.pain.sessionsLeft) } : { areas: [], sessionsLeft: 0, askAgain: false } },
         })),
+      // history stays in date order: the engine reads the last entry as the latest session
       updateSession: (id: string, patch: Partial<SessionLog>) =>
-        commit((d) => ({ ...d, sessions: d.sessions.map((s) => (s.id === id ? { ...s, ...patch } : s)) })),
+        commit((d) => ({ ...d, sessions: byDate(d.sessions.map((s) => (s.id === id ? { ...s, ...patch } : s))) })),
+      async addSession(log: SessionLog) {
+        await commit((d) => ({ ...d, sessions: byDate([...d.sessions, log]) }));
+        setView({ tab: 'plan', overlay: 'session-detail', param: log.id });
+      },
       deleteSession: (id: string) => commit((d) => ({ ...d, sessions: d.sessions.filter((s) => s.id !== id) })),
       exportNow: () => downloadText(backupName(), exportBackup(ref.current)),
       async importBackup(text: string, confirmReplace: () => boolean): Promise<{ ok: boolean; error?: string }> {

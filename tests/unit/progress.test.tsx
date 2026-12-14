@@ -1,10 +1,9 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { expect, test, vi } from 'vitest';
+import { expect, test } from 'vitest';
 import type { AppData, SessionBlock, SessionLog } from '../../src/domain/types';
-import { loadAll } from '../../src/storage/db';
 import { DATA } from '../fixtures/data';
-import { findFullText, renderApp } from './helpers';
+import { renderApp } from './helpers';
 
 const DAY = 86_400_000;
 const prob = (gradeHigh: number, done: number): SessionBlock => ({ slot: 'main', exerciseId: 'volume_boulders', minutes: 30, prescribed: { kind: 'problems', count: 10, gradeLow: gradeHigh - 1, gradeHigh }, done, rating: 'easy' });
@@ -60,18 +59,8 @@ test('finger chart plots assist levels in phase 1', async () => {
   expect(svg.textContent).toContain('רגל אחת');
 });
 
-test('history opens a session; edits do not change the plan; delete asks first', async () => {
+test('progress has no history list (it moved to the plan)', async () => {
   await toProgress(H);
-  const before = (await loadAll()).plan;
-  await userEvent.click(screen.getAllByRole('button', { name: /נפח וטכניקה/ })[0]);
-  expect(await screen.findByText('שינוי כאן לא משנה את התוכנית')).toBeInTheDocument();
-  expect(await findFullText('בולדרים בנפח: עולים ל-12 בעיות')).not.toHaveLength(0);
-  await userEvent.click(screen.getByRole('button', { name: '9' }));
-  const d = await loadAll();
-  expect(d.sessions.find((x) => x.id === 's2')!.rpe).toBe(9);
-  expect(d.plan).toEqual(before);
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
-  await userEvent.click(screen.getByRole('button', { name: 'מחק אימון' }));
-  expect((await loadAll()).sessions.map((x) => x.id)).toEqual(['s20', 's9']);
-  expect(screen.getByRole('heading', { name: 'התקדמות' })).toBeInTheDocument();
+  expect(screen.queryByRole('region', { name: 'היסטוריה' })).toBeNull();
 });
+
