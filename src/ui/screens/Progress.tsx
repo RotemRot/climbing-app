@@ -4,7 +4,6 @@ import { fingerSeries, kpis, pyramid, weeklyMinutes } from '../../domain/stats';
 import { FingerStrength } from '../charts/FingerStrength';
 import { Pyramid } from '../charts/Pyramid';
 import { WeeklyMinutes } from '../charts/WeeklyMinutes';
-import { ForwardIcon } from '../icons';
 import { Num, NumText } from '../Num';
 import { useForegroundNow } from '../useNow';
 import { formatBand } from '../../domain/grades';
@@ -29,7 +28,7 @@ function Section({ title, sub, children }: { title: string; sub?: string; childr
 }
 
 export function Progress() {
-  const { data, actions } = useApp();
+  const { data } = useApp();
   const now = useForegroundNow();
   const s = data.sessions;
   const k = useMemo(() => kpis(s, now), [s, now]);
@@ -60,28 +59,6 @@ export function Progress() {
           <Section title="כוח אצבעות" sub={pct ? 'תלייה של 10 ש׳, באחוזים ממשקל הגוף' : 'תלייה מינימלית: כמה עומס הורדת עם הרגליים'}>
             {fingers.length ? <FingerStrength points={fingers} /> : <span className="small muted">יופיע אחרי שתדרג תרגיל תלייה.</span>}
           </Section>
-          <section className="col" aria-label="היסטוריה">
-            <h2 style={{ fontSize: 17 }}>היסטוריה</h2>
-            {[...s].reverse().map((x) => {
-              const d = new Date(x.endedAt);
-              const mins = Math.round((x.endedAt - x.startedAt - x.pausedMs) / 60_000);
-              const problems = x.blocks.reduce((n, b) => n + (b.prescribed.kind === 'problems' && !b.skipped ? b.done ?? 0 : 0), 0);
-              return (
-                <button key={x.id} type="button" className="card row" style={{ border: 0, textAlign: 'start' }} onClick={() => actions.open('session-detail', x.id)}>
-                  <span className="col" style={{ gap: 0, alignItems: 'center', width: 48 }}>
-                    <span className="muted" style={{ fontSize: 11 }}>{d.toLocaleDateString('he-IL', { weekday: 'short' })}</span>
-                    <span style={{ fontSize: 16, fontWeight: 800 }}><Num>{d.toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' })}</Num></span>
-                  </span>
-                  <span className="col grow" style={{ gap: 0 }}>
-                    <span style={{ fontSize: 14, fontWeight: 500 }}><NumText text={x.name} /></span>
-                    <span className="small muted"><Num>{mins}</Num> דק׳ · <Num>{problems}</Num> בעיות</span>
-                  </span>
-                  <span className="pill">קושי <Num>{x.rpe}</Num></span>
-                  <ForwardIcon size={16} style={{ color: '#7c838d' }} />
-                </button>
-              );
-            })}
-          </section>
         </>
       )}
     </main>
