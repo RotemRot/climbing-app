@@ -1,0 +1,81 @@
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, test } from 'vitest';
+import type { AppData, SessionLog } from '../../src/domain/types';
+import { loadAll } from '../../src/storage/db';
+import { DATA, PLAN } from '../fixtures/data';
+import { findFullText, renderApp } from './helpers';
+
+const DAY = 86_400_000;
+const past = (daysAgo: number, rpe = 6): SessionLog => ({
+  id: String(daysAgo), templateId: 'P1C', name: 'מעגלים קלים', readiness: 'ok', minutes: 60, notes: [], changes: [],
+  blocks: [], startedAt: Date.now() - daysAgo * DAY - 3600_000, endedAt: Date.now() - daysAgo * DAY, pausedMs: 0,
+  rpe, pain: [], notesText: '', phase: 1, deload: false,
+});
+const seed = (over: Partial<AppData> = {}, plan: Partial<typeof PLAN> = {}): AppData => ({
+  ...DATA, active: null, plan: { ...PLAN, phaseStartedAt: Date.now() - 10 * DAY, ...plan }, ...over,
+});
+const card = () => screen.getByRole('region', { name: 'האימון הבא' });
+
+test('normal day shows the queued session with its blocks', async () => {
+  await renderApp(seed({ sessions: [past(2)] }));
+  expect(await findFullText('עברו 2 ימים מהאימון האחרון')).not.toHaveLength(0);
+  expect(within(card()).getByRole('heading', { name: 'נפח וטכניקה' })).toBeInTheDocument();
+  expect(within(card()).getByText(/בולדרים בנפח/)).toBeInTheDocument();
+  expect(card().textContent).toContain('75 דק׳');
+  expect(screen.getByRole('button', { name: 'רגיל' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('tired is suggested after a week off and shortens the session', async () => {
+  await renderApp(seed({ sessions: [past(8)] }));
+  expect(await screen.findByRole('button', { name: 'עייף' })).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByText('עברו 7 ימים ויותר מהאימון האחרון')).toBeInTheDocument();
+  expect(card().textContent).toContain('60 דק׳');
+});
+
+test('fresh adds the bonus block live', async () => {
+  await renderApp(seed());
+  await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
+  expect(card().textContent).toContain('90 דק׳');
+  expect(within(card()).getByText(/בונוס/)).toBeInTheDocument();
+});
+
+test('start creates an active session with startedAt', async () => {
+  await renderApp(seed());
+  await userEvent.click(await screen.findByRole('button', { name: 'התחל אימון' }));
+  const a = (await loadAll()).active!;
+  expect(a.startedAt).toBeGreaterThan(Date.now() - 5000);
+  expect(a.pauses).toEqual([]);
+  expect(a.plan.templateId).toBe('P1A');
+  expect(screen.getByRole('button', { name: 'מזער את האימון' })).toBeInTheDocument();
+});
+
+test('the pencil opens the workout paused, to edit before starting', async () => {
+  await renderApp(seed());
+  await userEvent.click(await screen.findByRole('button', { name: 'ערוך את האימון לפני שמתחילים' }));
+  expect((await loadAll()).active!.pauses[0].to).toBeUndefined();
+});
+
+test('suggestion banner accept switches phase', async () => {
+  await renderApp(seed({}, { phaseStartedAt: Date.now() - 43 * DAY }));
+  expect(await screen.findByText('עוברים לשלב 2?')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'כן, עוברים' }));
+  expect((await loadAll()).plan!.phase).toBe(2);
+  expect(screen.queryByText('עוברים לשלב 2?')).toBeNull();
+});
+
+test('pain question clears on לא', async () => {
+  await renderApp(seed({}, { pain: { areas: ['fingers'], sessionsLeft: 1, askAgain: true } }));
+  expect(await screen.findByText('עדיין כואב באצבעות?')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'לא, עבר' }));
+  expect((await loadAll()).plan!.pain).toEqual({ areas: [], sessionsLeft: 0, askAgain: false });
+});
+
+test('info button explains how to do the exercise', async () => {
+  await renderApp(seed());
+  await userEvent.click(await screen.findByRole('button', { name: 'איך מבצעים: בולדרים בנפח' }));
+  const dialog = screen.getByRole('dialog', { name: 'בולדרים בנפח' });
+  expect(within(dialog).getByText(/כל בעיה צריכה להיסגר בניסיון/)).toBeInTheDocument();
+  await userEvent.click(within(dialog).getByRole('button', { name: 'סגור' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

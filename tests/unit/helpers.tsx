@@ -9,3 +9,8 @@ export async function renderApp(seed?: AppData) {
   if (seed) await saveAll(seed);
   return render(<App />);
 }
+
+import { screen } from '@testing-library/react';
+
+/** Finds text that NumText split into several nodes. */
+export const findFullText = (t: string) => screen.findAllByText((_, el) => el?.textContent === t);
