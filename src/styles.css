@@ -1,0 +1,27 @@
+:root {
+  --bg: #121417;
+  --card: #1c1f24;
+  --raised: #23272e;
+  --border: #2c3038;
+  --text: #f2efe9;
+  --muted: #a3a9b2;
+  --accent: #ff8a3d;
+  --teal: #2ec4b6;
+  --yellow: #f5c518;
+  --purple: #a66bff;
+  --red: #ff6b6b;
+  --radius: 16px;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); }
+body {
+  font-family: Rubik, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { min-height: 44px; cursor: pointer; }
+.num { unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
