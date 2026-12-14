@@ -6,7 +6,7 @@ export const RATING_LABELS: Record<Rating, string> = { easy: 'קל', right: 'ב�
 
 const kg = (n: number) => (n === 0 ? 'משקל גוף' : `+${n} ק״ג`);
 
-/** Full one-line prescription, e.g. '10 בעיות · V3–V4' or '5×10 ש׳ · רגל אחת'. */
+/** Full one-line prescription, e.g. '10 בעיות · V3–4' or '5×10 ש׳ · רגל אחת'. */
 export function paramSummary(p: Params): string {
   switch (p.kind) {
     case 'problems': return `${p.count} בעיות · ${formatRange(p.gradeLow, p.gradeHigh)}`;

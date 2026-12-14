@@ -1,7 +1,7 @@
 import { clear } from 'idb-keyval';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { exerciseById } from '../domain/exercises';
-import { createInitialPlanState, prescribedFor } from '../domain/session';
+import { createInitialPlanState, prescribedToday } from '../domain/session';
 import { acceptSuggestion as accept, dismissSuggestion as dismiss } from '../domain/suggestions';
 import { alternativesFor, removeExercise, restoreExercise, swapExercise } from '../domain/swap';
 import type { ActiveSession, AppData, Phase, PlannedSession, Profile, SessionBlock, SessionLog, Suggestion } from '../domain/types';
@@ -68,7 +68,7 @@ function useAppState() {
         b.slot !== slot ? b : {
           slot: b.slot, minutes: b.minutes, bonus: b.bonus, exerciseId: toId,
           swappedFrom: b.swappedFrom ?? b.exerciseId,
-          prescribed: prescribedFor(toId, d.plan!, d.profile!, b.minutes),
+          prescribed: prescribedToday(toId, d.plan!, d.profile!, b.minutes, d.active!.plan.readiness, now()),
         },
       );
       const hang = d.active.hang?.slot === slot ? null : d.active.hang;
@@ -78,7 +78,19 @@ function useAppState() {
     return {
       async saveProfile(p: Profile) {
         const first = !ref.current.plan;
-        await commit((d) => ({ ...d, profile: p, plan: d.plan ?? createInitialPlanState(p, now()) }));
+        await commit((d) => {
+          let next: AppData = { ...d, profile: p, plan: d.plan ?? createInitialPlanState(p, now()) };
+          // blocks still ahead in an open workout must not need equipment that was just unticked
+          for (const b of next.active?.plan.blocks ?? []) {
+            const ex = exerciseById(b.exerciseId);
+            if (b.rating || b.skipped || !ex || ex.equipment.every((q) => p.equipment.includes(q))) continue;
+            const alt = alternativesFor(ex.goal, next.plan!.phase, next.plan!, p, { exclude: [ex.id] })[0];
+            if (alt) { next = swapBlock(next, b.slot, alt.id); continue; }
+            const blocks = next.active!.plan.blocks.map((x) => (x.slot === b.slot ? { ...x, skipped: true } : x));
+            next = { ...next, active: { ...next.active!, plan: { ...next.active!.plan, blocks } } };
+          }
+          return next;
+        });
         if (first) void requestPersist();
         setView({ tab: 'today', overlay: null });
       },

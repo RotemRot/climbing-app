@@ -3,7 +3,7 @@ import { useApp } from '../../app/store';
 import { unlockAudio, useWakeLock } from '../../app/cues';
 import { EXERCISES, exerciseById, GOAL_NAMES } from '../../domain/exercises';
 import { paramSummary, RATING_LABELS } from '../../domain/format';
-import { prescribedFor } from '../../domain/session';
+import { prescribedToday } from '../../domain/session';
 import { isUsable } from '../../domain/swap';
 import { elapsedMs, formatClock } from '../../domain/timer';
 import type { SessionBlock } from '../../domain/types';
@@ -95,7 +95,7 @@ function AddExercise({ onClose }: { onClose: () => void }) {
   const add = (id: string) => {
     actions.updateActive((a) => {
       const n = a.plan.blocks.filter((b) => b.slot.startsWith('extra-')).length + 1;
-      const block: SessionBlock = { slot: `extra-${n}`, exerciseId: id, minutes: 10, prescribed: prescribedFor(id, plan, data.profile!, 10) };
+      const block: SessionBlock = { slot: `extra-${n}`, exerciseId: id, minutes: 10, prescribed: prescribedToday(id, plan, data.profile!, 10, a.plan.readiness, Date.now()) };
       return { ...a, openSlot: block.slot, plan: { ...a.plan, blocks: [...a.plan.blocks, block], minutes: a.plan.minutes + 10 } };
     });
     onClose();

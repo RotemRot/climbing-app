@@ -21,7 +21,7 @@ test('grade pickers are LTR', async () => {
 
 test('editing the profile saves it', async () => {
   await toProfile();
-  await userEvent.click(within(screen.getByRole('group', { name: 'הדרגה הכי גבוהה שסגרת לאחרונה' })).getByRole('button', { name: 'V7' }));
+  await userEvent.click(within(screen.getByRole('group', { name: 'הדרגה הכי גבוהה שסגרת לאחרונה' })).getByRole('button', { name: 'V6–7' }));
   await userEvent.click(screen.getByRole('button', { name: 'עדכן את התוכנית' }));
   expect((await loadAll()).profile?.maxGrade).toBe(7);
 });

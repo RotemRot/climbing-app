@@ -1,5 +1,6 @@
 import { defaultParams } from './defaults';
 import { exerciseById, GOAL_NAMES } from './exercises';
+import { shiftDown, shiftUp } from './grades';
 import { alternativesFor, blockedAreas, isUsable, type AltOpts } from './swap';
 import { PHASE_ROTATION, TEMPLATES } from './templates';
 import type { Params, PlannedSession, PlanState, Profile, Readiness, SessionBlock, SessionLog, Template, TemplateBlock } from './types';
@@ -86,6 +87,22 @@ const scale = (p: Params, f: number): Params => {
     case 'timed': return { ...p, minutes: r(p.minutes) };
   }
 };
+const band = ([gradeLow, gradeHigh]: [number, number]) => ({ gradeLow, gradeHigh });
+const tired = (p: Params): Params => {
+  const s = scale(p, 0.8);
+  return s.kind === 'problems' ? { ...s, ...band(shiftDown(s.gradeLow, s.gradeHigh)) } : s;
+};
+
+/**
+ * An exercise's prescription for today, for blocks swapped or added mid-session: deload and tired
+ * scale it as buildNextSession does. Timed targets are left alone: the slot's minutes already are today's.
+ */
+export function prescribedToday(id: string, state: PlanState, profile: Profile, minutes: number, readiness: Readiness, now: number): Params {
+  let p = prescribedFor(id, state, profile, minutes);
+  if (p.kind === 'timed') return p;
+  if (state.deloadUntil !== null && now < state.deloadUntil) p = scale(p, 0.6);
+  return readiness === 'tired' ? tired(p) : p;
+}
 const scaleBlock = (b: SessionBlock, f: number): SessionBlock => ({ ...b, minutes: Math.max(1, Math.round(b.minutes * f)), prescribed: scale(b.prescribed, f) });
 
 function templateFor(id: string, ctx: Ctx, history: SessionLog[], now: number): { template: Template; name: string } {
@@ -135,13 +152,7 @@ export function buildNextSession(state: PlanState, profile: Profile, history: Se
   }
 
   if (readiness === 'tired') {
-    blocks = blocks.map((b) => {
-      const s = scaleBlock(b, 0.8);
-      if (s.prescribed.kind !== 'problems') return s;
-      const gradeHigh = Math.max(0, s.prescribed.gradeHigh - 1);
-      const gradeLow = Math.min(s.prescribed.gradeLow, gradeHigh);
-      return { ...s, prescribed: { ...s.prescribed, gradeLow, gradeHigh } };
-    });
+    blocks = blocks.map((b) => ({ ...scaleBlock(b, 0.8), prescribed: tired(b.prescribed) }));
     while (blocks.reduce((n, b) => n + b.minutes, 0) > 65 && blocks.some((b) => b.slot === 'accessory')) {
       blocks = blocks.filter((b) => b.slot !== 'accessory');
     }
@@ -150,7 +161,7 @@ export function buildNextSession(state: PlanState, profile: Profile, history: Se
   const main = blocks.find((b) => b.slot === 'main');
   if (readiness === 'fresh' && !deload && main && blockedAreas(state, profile).length === 0) {
     const p = main.prescribed;
-    const prescribed: Params = p.kind === 'problems' ? { ...p, count: 2, gradeLow: p.gradeHigh + 1, gradeHigh: p.gradeHigh + 1 } : p.kind === 'timed' ? { kind: 'timed', minutes: 15 } : p;
+    const prescribed: Params = p.kind === 'problems' ? { ...p, count: 2, ...band(shiftUp(p.gradeLow, p.gradeHigh)) } : p.kind === 'timed' ? { kind: 'timed', minutes: 15 } : p;
     blocks.push({ slot: 'bonus', exerciseId: main.exerciseId, minutes: 15, prescribed, bonus: true });
   }
 

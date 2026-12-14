@@ -14,7 +14,7 @@ test('limit starts at max−1 to max, 4 problems, 5 attempts', () => {
 });
 
 test('4x4 starts at usual−2, 4 rounds, 4 min rest', () => {
-  expect(d('four_by_four', 3)).toEqual({ kind: 'problems', count: 4, gradeLow: 3, gradeHigh: 3, rounds: 4, restMin: 4 });
+  expect(d('four_by_four', 3)).toEqual({ kind: 'problems', count: 4, gradeLow: 3, gradeHigh: 4, rounds: 4, restMin: 4 });
 });
 
 test('min_hang start after 8-week break is assist 1', () => {

@@ -1,8 +1,10 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
+import { exerciseById } from '../../src/domain/exercises';
+import { buildNextSession } from '../../src/domain/session';
 import { loadAll } from '../../src/storage/db';
-import { DATA } from '../fixtures/data';
+import { DATA, PLAN, PROFILE } from '../fixtures/data';
 import { renderApp } from './helpers';
 
 test('first run shows onboarding without tab bar', async () => {
@@ -41,4 +43,19 @@ test('every tab is reachable from every tab', async () => {
     await userEvent.click(await screen.findByRole('button', { name }));
     await waitFor(() => expect(screen.getByRole('button', { name })).toHaveAttribute('aria-current', 'page'));
   }
+});
+
+test('unticking equipment mid-workout replaces the blocks that need it', async () => {
+  const plan = buildNextSession(PLAN, PROFILE, [], 'ok', Date.now());
+  expect(plan.blocks.find((b) => b.slot === 'fingers')?.exerciseId).toBe('min_hang');
+  await renderApp({ ...DATA, active: { plan, startedAt: Date.now(), pauses: [], openSlot: 'main', hang: null } });
+  await userEvent.click(await screen.findByRole('button', { name: 'מזער את האימון' }));
+  await userEvent.click(screen.getByRole('button', { name: 'פרופיל' }));
+  await userEvent.click(screen.getByRole('button', { name: 'האנגבורד' }));
+  await userEvent.click(screen.getByRole('button', { name: 'עדכן את התוכנית' }));
+  await waitFor(async () => {
+    const fingers = (await loadAll()).active!.plan.blocks.find((b) => b.slot === 'fingers')!;
+    const ex = exerciseById(fingers.exerciseId)!;
+    expect(fingers.skipped || !ex.equipment.includes('hangboard')).toBe(true);
+  });
 });

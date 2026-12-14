@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { buildNextSession, createInitialPlanState, suggestReadiness } from '../../src/domain/session';
+import { buildNextSession, createInitialPlanState, prescribedToday, suggestReadiness } from '../../src/domain/session';
 import { exerciseById } from '../../src/domain/exercises';
 import type { PlanState, SessionBlock, SessionLog, TemplateId } from '../../src/domain/types';
 import { PROFILE } from '../fixtures/data';
@@ -22,7 +22,7 @@ test('initial plan state starts phase 1 with the A-B-C queue', () => {
   expect(s).toMatchObject({ phase: 1, phaseStartedAt: NOW, rotation: 0, queue: ['P1A', 'P1B', 'P1C'], exercises: {}, removed: [] });
 });
 
-test('first session is P1A with volume V3–V4 ×10 and min_hang assist 1', () => {
+test('first session is P1A with volume V3–4 ×10 and min_hang assist 1', () => {
   const s = buildNextSession(plan(), PROFILE, [], 'ok', NOW);
   expect(s).toMatchObject({ templateId: 'P1A', name: 'נפח וטכניקה', minutes: 75, readiness: 'ok' });
   expect(block(s, 'main')).toMatchObject({ exerciseId: 'volume_boulders', prescribed: { count: 10, gradeLow: 3, gradeHigh: 4 } });
@@ -32,6 +32,12 @@ test('first session is P1A with volume V3–V4 ×10 and min_hang assist 1', () =
 test('no usable equipment leaves an empty session, not a crash', () => {
   const s = buildNextSession(plan(), { ...PROFILE, equipment: [] }, [], 'ok', NOW);
   expect(Array.isArray(s.blocks)).toBe(true);
+});
+
+test('prescribedToday applies tired and deload like the session builder', () => {
+  expect(prescribedToday('volume_boulders', plan(), PROFILE, 24, 'tired', NOW)).toMatchObject({ count: 8, gradeLow: 2, gradeHigh: 3 });
+  expect(prescribedToday('volume_boulders', plan({ deloadUntil: NOW + DAY }), PROFILE, 18, 'ok', NOW)).toMatchObject({ count: 6, gradeLow: 3, gradeHigh: 4 });
+  expect(prescribedToday('volume_boulders', plan(), PROFILE, 30, 'ok', NOW)).toMatchObject({ count: 10, gradeLow: 3, gradeHigh: 4 });
 });
 
 test('next session follows the queue', () => {
@@ -49,13 +55,13 @@ describe('readiness', () => {
     const s = buildNextSession(plan(), PROFILE, [], 'tired', NOW);
     expect(s.minutes).toBeGreaterThanOrEqual(55);
     expect(s.minutes).toBeLessThanOrEqual(65);
-    expect(block(s, 'main')!.prescribed).toMatchObject({ count: 8, gradeLow: 3, gradeHigh: 3 });
+    expect(block(s, 'main')!.prescribed).toMatchObject({ count: 8, gradeLow: 2, gradeHigh: 3 });
     expect(hasHigh(buildNextSession(phase2(), PROFILE, [], 'tired', NOW))).toBe(false);
   });
 
-  test('fresh adds a bonus block one grade above the main range', () => {
+  test('fresh adds a bonus block one band above the main band', () => {
     const s = buildNextSession(plan(), PROFILE, [], 'fresh', NOW);
-    expect(block(s, 'bonus')).toMatchObject({ exerciseId: 'volume_boulders', bonus: true, minutes: 15, prescribed: { count: 2, gradeLow: 5, gradeHigh: 5 } });
+    expect(block(s, 'bonus')).toMatchObject({ exerciseId: 'volume_boulders', bonus: true, minutes: 15, prescribed: { count: 2, gradeLow: 4, gradeHigh: 5 } });
     expect(s.minutes).toBe(90);
   });
 
@@ -64,13 +70,13 @@ describe('readiness', () => {
     expect(block(s, 'bonus')).toBeUndefined();
   });
 
-  test('tired on a single grade lowers it, and never below V0', () => {
+  test('tired drops one gym band, and never below V0–1', () => {
     const at = (g: number) => {
-      const p = { kind: 'problems', count: 10, gradeLow: g, gradeHigh: g } as const;
+      const p = { kind: 'problems', count: 10, gradeLow: g, gradeHigh: g + 1 } as const;
       return block(buildNextSession(plan({ exercises: { volume_boulders: { params: p, initial: p, streak: null } } }), PROFILE, [], 'tired', NOW), 'main')!.prescribed;
     };
-    expect(at(4)).toMatchObject({ gradeLow: 3, gradeHigh: 3 });
-    expect(at(0)).toMatchObject({ gradeLow: 0, gradeHigh: 0 });
+    expect(at(4)).toMatchObject({ gradeLow: 3, gradeHigh: 4 });
+    expect(at(0)).toMatchObject({ gradeLow: 0, gradeHigh: 1 });
   });
 
   test('suggestReadiness: tired after 7 days off, with the reason', () => {

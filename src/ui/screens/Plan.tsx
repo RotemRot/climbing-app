@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useApp } from '../../app/store';
 import { exerciseById } from '../../domain/exercises';
+import { formatBand } from '../../domain/grades';
 import { PHASE_NAMES, TEMPLATES } from '../../domain/templates';
 import type { Phase, Profile } from '../../domain/types';
 import { InfoButton } from '../ExerciseInfo';
@@ -14,7 +15,7 @@ const PHASE_DESC: Record<Phase, string> = {
   3: '4x4, מעגלים ו-ARC, ושימור של הכוח',
 };
 const goalLine = (p: Profile) =>
-  p.goals.map((g) => ({ fitness: 'חזרה לכושר', grade: `לסגור V${p.maxGrade}–${p.maxGrade + 1}`, endurance: 'סיבולת לטיפוס ספורטיבי', technique: 'טכניקה ותנועה' })[g] ?? g).join(' · ');
+  p.goals.map((g) => ({ fitness: 'חזרה לכושר', grade: `לסגור ${formatBand(p.maxGrade + 1)}`, endurance: 'סיבולת לטיפוס ספורטיבי', technique: 'טכניקה ותנועה' })[g] ?? g).join(' · ');
 
 function EditSheet({ onClose }: { onClose: () => void }) {
   const { data, actions } = useApp();

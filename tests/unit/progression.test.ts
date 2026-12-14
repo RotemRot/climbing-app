@@ -9,23 +9,23 @@ const ctx = (initial: Params, phase: 1 | 2 | 3 = 2) => ({ phase, bodyWeightKg: 7
 describe('problems', () => {
   test('up adds 2 problems', () => expect(step(VOL0, 'up', ctx(VOL0))).toEqual(vol(12, 3, 4)));
   test('up caps at 15', () => expect(step(vol(14, 3, 4), 'up', ctx(VOL0))).toEqual(vol(15, 3, 4)));
-  test('volume up at cap shifts range', () => expect(step(vol(15, 3, 4), 'up', ctx(VOL0))).toEqual(vol(10, 4, 4)));
+  test('volume up at cap moves one band up', () => expect(step(vol(15, 3, 4), 'up', ctx(VOL0))).toEqual(vol(10, 4, 5)));
   test('small adds 1 problem', () => expect(step(VOL0, 'small', ctx(VOL0))).toEqual(vol(11, 3, 4)));
-  test('down removes 2 problems', () => expect(step(vol(14, 4, 4), 'down', ctx(VOL0))).toEqual(vol(12, 4, 4)));
-  test('down at base count shifts range down', () => expect(step(vol(10, 4, 4), 'down', ctx(VOL0))).toEqual(vol(10, 3, 4)));
+  test('down removes 2 problems', () => expect(step(vol(14, 4, 5), 'down', ctx(VOL0))).toEqual(vol(12, 4, 5)));
+  test('down at base count moves one band down', () => expect(step(vol(10, 4, 5), 'down', ctx(VOL0))).toEqual(vol(10, 3, 4)));
   test('down never below initial', () => expect(step(VOL0, 'down', ctx(VOL0))).toEqual(VOL0));
-  test('phase 1 caps volume at V5', () => {
-    expect(step(vol(15, 5, 5), 'up', ctx(VOL0, 1))).toEqual(vol(15, 5, 5));
-    expect(step(vol(15, 4, 5), 'up', ctx(VOL0, 1))).toEqual(vol(10, 5, 5));
+  test('phase 1 caps volume at the V4–5 band', () => {
+    expect(step(vol(15, 4, 5), 'up', ctx(VOL0, 1))).toEqual(vol(15, 4, 5));
+    expect(step(vol(15, 3, 4), 'up', ctx(VOL0, 1))).toEqual(vol(10, 4, 5));
   });
   test('limit caps at initial + 2 problems then shifts grade', () => {
     const L0: ProblemsParams = { kind: 'problems', count: 4, gradeLow: 5, gradeHigh: 6, attempts: 5 };
     expect(step(L0, 'up', ctx(L0))).toEqual({ ...L0, count: 6 });
-    expect(step({ ...L0, count: 6 }, 'up', ctx(L0))).toEqual({ ...L0, count: 4, gradeLow: 6 });
+    expect(step({ ...L0, count: 6 }, 'up', ctx(L0))).toEqual({ ...L0, count: 4, gradeLow: 6, gradeHigh: 7 });
   });
   test('4x4 progresses by grade only', () => {
-    const F0: ProblemsParams = { kind: 'problems', count: 4, gradeLow: 3, gradeHigh: 3, rounds: 4, restMin: 4 };
-    expect(step(F0, 'up', ctx(F0))).toEqual({ ...F0, gradeHigh: 4 });
+    const F0: ProblemsParams = { kind: 'problems', count: 4, gradeLow: 3, gradeHigh: 4, rounds: 4, restMin: 4 };
+    expect(step(F0, 'up', ctx(F0))).toEqual({ ...F0, gradeLow: 4, gradeHigh: 5 });
   });
 });
 

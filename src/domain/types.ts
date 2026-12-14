@@ -52,7 +52,7 @@ export interface Change {
   dir: 'up' | 'same' | 'down';
   /** Hebrew, e.g. 'בולדרים בנפח: עולים ל-V4' */
   text: string;
-  /** Hebrew, e.g. 'היה V3–V4 · סימנת "קל"' */
+  /** Hebrew, e.g. 'היה V3–4 · סימנת "קל"' */
   reason: string;
 }
 export interface SessionBlock {

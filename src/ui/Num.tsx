@@ -5,7 +5,7 @@ export function Num({ children }: { children: ReactNode }) {
   return <bdi dir="ltr" className="num">{children}</bdi>;
 }
 
-// Grades (V3–V4), numbers with . : , and joined by × – / (5×10, 60–90), signed with + or − (not ASCII '-', which is Hebrew "ל-").
+// Grades (V3–4), numbers with . : , and joined by × – / (5×10, 60–90), signed with + or − (not ASCII '-', which is Hebrew "ל-").
 const NUM = /([+−]?V?\d+(?:[.:,]\d+)*(?:[×–/]V?\d+(?:[.:,]\d+)*)*%?)/;
 
 /** Renders Hebrew text with every numeric run isolated LTR. */
