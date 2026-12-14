@@ -66,6 +66,8 @@ export interface SessionBlock {
   swappedFrom?: string;
   skipped?: boolean;
   bonus?: boolean;
+  /** The user edited the target by hand: it becomes the new base (spec 8.4). */
+  edited?: boolean;
 }
 export interface PlannedSession { templateId: TemplateId; name: string; readiness: Readiness; blocks: SessionBlock[]; minutes: number; notes: string[] }
 export interface SessionLog extends PlannedSession {
