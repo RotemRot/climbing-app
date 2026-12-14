@@ -358,7 +358,7 @@
 ## 12. אירוח (הוחלט)
 
 - **הריפו יהיה ציבורי, והאתר יתארח ב-GitHub Pages.** ה-build וה-deploy רצים ב-GitHub Actions בכל merge ל-`main`.
-- **הכתובת:** `https://rotemrot.github.io/Climbing-app/`. לכן ב-Vite מוגדר `base: '/Climbing-app/'`, ובאותו נתיב מוגדרים גם ה-scope וה-start_url של ה-manifest.
+- **הכתובת:** `https://rotemrot.github.io/climbing-app/`. לכן ב-Vite מוגדר `base: '/climbing-app/'`, ובאותו נתיב מוגדרים גם ה-scope וה-start_url של ה-manifest.
 - **ההתקנה וה-service worker** ייבדקו על הכתובת האמיתית, ב-Chrome באנדרואיד.
 - **נתונים אישיים לא נכנסים לריפו בשום צורה.** הנתונים נשמרים רק במכשיר, וגם קבצי הגיבוי לא נשמרים בריפו.
 - **הריפו יהפוך לציבורי** רק בשלב ה-deploy הראשון.
