@@ -10,9 +10,11 @@ import '@fontsource/rubik/hebrew-800.css';
 import '@fontsource/rubik/latin-800.css';
 import './styles.css';
 import App from './App';
+import { UpdatePrompt } from './ui/UpdatePrompt';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
+    <UpdatePrompt />
   </StrictMode>,
 );
