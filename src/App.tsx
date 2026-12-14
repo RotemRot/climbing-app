@@ -1,3 +1,10 @@
+import { AppProvider } from './app/store';
+import { Shell } from './ui/Shell';
+
 export default function App() {
-  return <main style={{ padding: 24 }}>Crux</main>;
+  return (
+    <AppProvider>
+      <Shell />
+    </AppProvider>
+  );
 }

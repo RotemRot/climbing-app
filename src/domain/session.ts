@@ -33,14 +33,15 @@ const isHigh = (b: SessionBlock) => exerciseById(b.exerciseId)?.fingerLoad === '
 
 interface Ctx { state: PlanState; profile: Profile; notes: string[] }
 
-function paramsFor(id: string, ctx: Ctx, minutes: number): Params {
+/** Base params for an exercise: saved progression, or profile defaults. */
+export function prescribedFor(id: string, state: PlanState, profile: Profile, minutes: number): Params {
   const ex = exerciseById(id)!;
-  const saved = ctx.state.exercises[id]?.params;
-  return saved && saved.kind === ex.kind ? saved : defaultParams(ex, ctx.profile, ctx.state.phase, minutes);
+  const saved = state.exercises[id]?.params;
+  return saved && saved.kind === ex.kind ? saved : defaultParams(ex, profile, state.phase, minutes);
 }
 
 function toBlock(slot: string, exId: string, minutes: number, ctx: Ctx): SessionBlock {
-  return { slot, exerciseId: exId, minutes, prescribed: paramsFor(exId, ctx, minutes) };
+  return { slot, exerciseId: exId, minutes, prescribed: prescribedFor(exId, ctx.state, ctx.profile, minutes) };
 }
 
 /** Exercise for a template slot: permanent swap → preferred → first usable alternative. */

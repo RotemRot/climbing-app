@@ -1,0 +1,190 @@
+import { clear } from 'idb-keyval';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { exerciseById } from '../domain/exercises';
+import { createInitialPlanState, prescribedFor } from '../domain/session';
+import { acceptSuggestion as accept, dismissSuggestion as dismiss } from '../domain/suggestions';
+import { alternativesFor, removeExercise, restoreExercise, swapExercise } from '../domain/swap';
+import type { ActiveSession, AppData, Phase, PlannedSession, Profile, SessionBlock, SessionLog, Suggestion } from '../domain/types';
+import { exportBackup, parseBackup } from '../storage/backup';
+import { loadAll, requestPersist, saveActive, saveAll, savePlan, saveProfile as dbSaveProfile, saveSessions } from '../storage/db';
+import { backupName, downloadText } from './download';
+import { finishPreview, type FinishInput } from './finish';
+
+export type Tab = 'today' | 'plan' | 'progress' | 'profile';
+export type Overlay = null | 'workout' | 'swap' | 'summary' | 'session-detail';
+export interface View { tab: Tab; overlay: Overlay; param?: string }
+
+const EMPTY: AppData = { profile: null, plan: null, sessions: [], active: null };
+
+function persist(prev: AppData, next: AppData) {
+  const jobs: Promise<unknown>[] = [];
+  if (prev.profile !== next.profile && next.profile) jobs.push(dbSaveProfile(next.profile));
+  if (prev.plan !== next.plan && next.plan) jobs.push(savePlan(next.plan));
+  if (prev.sessions !== next.sessions) jobs.push(saveSessions(next.sessions));
+  if (prev.active !== next.active) jobs.push(saveActive(next.active));
+  return Promise.all(jobs);
+}
+
+function useAppState() {
+  const [data, setData] = useState<AppData | null>(null);
+  const [view, setView] = useState<View>({ tab: 'today', overlay: null });
+  const ref = useRef<AppData>(EMPTY);
+  const finishing = useRef(false);
+
+  useEffect(() => {
+    void loadAll().then((d) => {
+      ref.current = d;
+      setData(d);
+      if (d.active) setView({ tab: 'today', overlay: 'workout' });
+    });
+  }, []);
+
+  const commit = useCallback((fn: (d: AppData) => AppData) => {
+    const prev = ref.current;
+    const next = fn(prev);
+    if (next === prev) return Promise.resolve();
+    ref.current = next;
+    setData(next);
+    return persist(prev, next);
+  }, []);
+
+  const updateActive = useCallback(
+    (fn: (a: ActiveSession) => ActiveSession) => commit((d) => (d.active ? { ...d, active: fn(d.active) } : d)),
+    [commit],
+  );
+  const updateBlock = useCallback(
+    (slot: string, fn: (b: SessionBlock) => SessionBlock) =>
+      updateActive((a) => ({ ...a, plan: { ...a.plan, blocks: a.plan.blocks.map((b) => (b.slot === slot ? fn(b) : b)) } })),
+    [updateActive],
+  );
+
+  const actions = useMemo(() => {
+    const now = () => Date.now();
+    const swapBlock = (d: AppData, slot: string, toId: string): AppData => {
+      if (!d.active) return d;
+      const blocks = d.active.plan.blocks.map((b) =>
+        b.slot !== slot ? b : {
+          slot: b.slot, minutes: b.minutes, bonus: b.bonus, exerciseId: toId,
+          swappedFrom: b.swappedFrom ?? b.exerciseId,
+          prescribed: prescribedFor(toId, d.plan!, d.profile!, b.minutes),
+        },
+      );
+      const hang = d.active.hang?.slot === slot ? null : d.active.hang;
+      return { ...d, active: { ...d.active, hang, plan: { ...d.active.plan, blocks } } };
+    };
+
+    return {
+      async saveProfile(p: Profile) {
+        const first = !ref.current.plan;
+        await commit((d) => ({ ...d, profile: p, plan: d.plan ?? createInitialPlanState(p, now()) }));
+        if (first) void requestPersist();
+        setView({ tab: 'today', overlay: null });
+      },
+      startSession(plan: PlannedSession, paused = false) {
+        const t = now();
+        const first = plan.blocks.find((b) => b.slot !== 'warmup') ?? plan.blocks[0];
+        void commit((d) => ({ ...d, active: { plan, startedAt: t, pauses: paused ? [{ from: t }] : [], openSlot: first?.slot ?? '', hang: null } }));
+        setView((v) => ({ ...v, overlay: 'workout' }));
+      },
+      updateActive,
+      updateBlock,
+      toggleWorkoutPause() {
+        const t = now();
+        void updateActive((a) => {
+          const last = a.pauses.at(-1);
+          const pauses = last && last.to === undefined ? [...a.pauses.slice(0, -1), { ...last, to: t }] : [...a.pauses, { from: t }];
+          return { ...a, pauses };
+        });
+      },
+      minimize: () => setView((v) => ({ ...v, overlay: null })),
+      resume: () => setView((v) => ({ ...v, overlay: 'workout' })),
+      open: (overlay: Overlay, param?: string) => setView((v) => ({ ...v, overlay, param })),
+      setTab: (tab: Tab) => setView({ tab, overlay: null }),
+      async finishSession(input: FinishInput) {
+        if (finishing.current || !ref.current.active) return;
+        finishing.current = true;
+        try {
+          const { log, plan } = finishPreview(ref.current, input, now());
+          await commit((d) => ({ ...d, plan, sessions: [...d.sessions, log], active: null }));
+          setView({ tab: 'today', overlay: null });
+        } finally {
+          finishing.current = false;
+        }
+      },
+      swap(slot: string, toId: string, scope: 'today' | 'always') {
+        void commit((d) => {
+          const from = d.active?.plan.blocks.find((b) => b.slot === slot)?.exerciseId;
+          const next = swapBlock(d, slot, toId);
+          return scope === 'always' && from ? { ...next, plan: swapExercise(next.plan!, from, toId, 'always') } : next;
+        });
+      },
+      skip: (slot: string) => updateBlock(slot, (b) => ({ ...b, skipped: true })),
+      removeForever(slot: string) {
+        void commit((d) => {
+          const b = d.active?.plan.blocks.find((x) => x.slot === slot);
+          const ex = b && exerciseById(b.exerciseId);
+          if (!b || !ex) return d;
+          const plan = removeExercise(d.plan!, ex.id);
+          const alt = alternativesFor(ex.goal, plan.phase, plan, d.profile!, { exclude: [ex.id] })[0];
+          const next = { ...d, plan };
+          if (alt) return swapBlock(next, slot, alt.id);
+          return { ...next, active: { ...next.active!, plan: { ...next.active!.plan, blocks: next.active!.plan.blocks.map((x) => (x.slot === slot ? { ...x, skipped: true } : x)) } } };
+        });
+      },
+      restore: (id: string) => commit((d) => ({ ...d, plan: restoreExercise(d.plan!, id) })),
+      reorderQueue: (from: number, to: number) =>
+        commit((d) => {
+          const queue = [...d.plan!.queue];
+          const [x] = queue.splice(from, 1);
+          queue.splice(to, 0, x);
+          return { ...d, plan: { ...d.plan!, queue } };
+        }),
+      acceptSuggestion: (s: Suggestion) => commit((d) => ({ ...d, plan: accept(d.plan!, s, now()) })),
+      dismissSuggestion: () => commit((d) => ({ ...d, plan: dismiss(d.plan!, now()) })),
+      setPhase: (to: Phase) => commit((d) => ({ ...d, plan: accept(d.plan!, { type: 'phase', to, reason: '' }, now()) })),
+      answerPain: (stillHurts: boolean) =>
+        commit((d) => ({
+          ...d,
+          plan: { ...d.plan!, pain: stillHurts ? { ...d.plan!.pain, sessionsLeft: Math.max(1, d.plan!.pain.sessionsLeft) } : { areas: [], sessionsLeft: 0, askAgain: false } },
+        })),
+      updateSession: (id: string, patch: Partial<SessionLog>) =>
+        commit((d) => ({ ...d, sessions: d.sessions.map((s) => (s.id === id ? { ...s, ...patch } : s)) })),
+      deleteSession: (id: string) => commit((d) => ({ ...d, sessions: d.sessions.filter((s) => s.id !== id) })),
+      exportNow: () => downloadText(backupName(), exportBackup(ref.current)),
+      async importBackup(text: string, confirmReplace: () => boolean): Promise<{ ok: boolean; error?: string }> {
+        const res = parseBackup(text);
+        if (!res.ok) return res;
+        if (!confirmReplace()) return { ok: false };
+        downloadText(backupName(), exportBackup(ref.current));
+        await saveAll(res.data);
+        ref.current = res.data;
+        setData(res.data);
+        setView({ tab: 'today', overlay: res.data.active ? 'workout' : null });
+        return { ok: true };
+      },
+      async resetAll() {
+        await clear();
+        ref.current = EMPTY;
+        setData(EMPTY);
+        setView({ tab: 'today', overlay: null });
+      },
+    };
+  }, [commit, updateActive, updateBlock]);
+
+  return { data, view, actions };
+}
+
+type AppCtx = ReturnType<typeof useAppState>;
+const Ctx = createContext<AppCtx | null>(null);
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  return <Ctx.Provider value={useAppState()}>{children}</Ctx.Provider>;
+}
+
+export function useApp() {
+  const c = useContext(Ctx);
+  if (!c || !c.data) throw new Error('useApp outside a loaded AppProvider');
+  return { ...c, data: c.data };
+}
+
+export const useAppLoaded = () => useContext(Ctx)?.data !== null;
