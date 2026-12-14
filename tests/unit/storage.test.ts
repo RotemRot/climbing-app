@@ -1,14 +1,11 @@
 import { beforeEach, expect, test } from 'vitest';
 import { clear } from 'idb-keyval';
-import { loadAll, saveActive, savePlan, saveProfile, saveSessions } from '../../src/storage/db';
+import { loadAll, saveChanges } from '../../src/storage/db';
 import { exportBackup, parseBackup } from '../../src/storage/backup';
 import { DATA } from '../fixtures/data';
 
 async function seed() {
-  await saveProfile(DATA.profile!);
-  await savePlan(DATA.plan!);
-  await saveSessions(DATA.sessions);
-  await saveActive(DATA.active);
+  await saveChanges(DATA);
 }
 
 beforeEach(async () => clear());
@@ -40,4 +37,21 @@ test('import rejects invalid JSON', () => {
 
 test('import rejects a JSON file that is not a backup', () => {
   expect(parseBackup('{"schemaVersion":1,"profile":{}}')).toEqual({ ok: false, error: 'הקובץ לא תקין' });
+});
+
+test('import rejects a backup missing fields the app reads on render', () => {
+  const full = JSON.parse(exportBackup(DATA));
+  const drop = (path: string[]) => {
+    const copy = structuredClone(full);
+    let o = copy;
+    for (const k of path.slice(0, -1)) o = o[k];
+    delete o[path.at(-1)!];
+    return JSON.stringify(copy);
+  };
+  for (const path of [['plan', 'removed'], ['plan', 'permanentSwaps'], ['plan', 'pain'], ['profile', 'injuries'], ['profile', 'bodyWeightKg'], ['profile', 'goals']]) {
+    expect(parseBackup(drop(path)), path.join('.')).toEqual({ ok: false, error: 'הקובץ לא תקין' });
+  }
+  const badSession = structuredClone(full);
+  badSession.sessions = [{ ...structuredClone(DATA.active!.plan), id: 'x', startedAt: 1 }];
+  expect(parseBackup(JSON.stringify(badSession))).toEqual({ ok: false, error: 'הקובץ לא תקין' });
 });

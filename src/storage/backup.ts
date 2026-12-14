@@ -27,10 +27,14 @@ export function parseBackup(text: string): { ok: true; data: AppData } | { ok: f
   if (raw.schemaVersion > SCHEMA_VERSION) return { ok: false, error: NEWER };
   const { profile, plan, sessions, active } = raw;
   const valid =
-    isObj(profile) && typeof profile.maxGrade === 'number' && Array.isArray(profile.equipment) &&
+    isObj(profile) && typeof profile.maxGrade === 'number' && typeof profile.bodyWeightKg === 'number' &&
+    Array.isArray(profile.equipment) && Array.isArray(profile.injuries) && Array.isArray(profile.goals) &&
     isObj(plan) && typeof plan.phase === 'number' && Array.isArray(plan.queue) && isObj(plan.exercises) &&
-    Array.isArray(sessions) && sessions.every((s) => isObj(s) && Array.isArray(s.blocks) && typeof s.startedAt === 'number') &&
-    (active === null || (isObj(active) && isObj(active.plan) && typeof active.startedAt === 'number'));
+    isObj(plan.permanentSwaps) && Array.isArray(plan.removed) && isObj(plan.pain) && Array.isArray(plan.pain.areas) &&
+    Array.isArray(sessions) &&
+    sessions.every((s) => isObj(s) && Array.isArray(s.blocks) && typeof s.startedAt === 'number' && typeof s.endedAt === 'number' &&
+      typeof s.rpe === 'number' && Array.isArray(s.changes)) &&
+    (active === null || (isObj(active) && isObj(active.plan) && Array.isArray(active.plan.blocks) && Array.isArray(active.pauses) && typeof active.startedAt === 'number'));
   if (!valid) return { ok: false, error: INVALID };
   return { ok: true, data: migrate(raw) };
 }

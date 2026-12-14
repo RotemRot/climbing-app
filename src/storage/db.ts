@@ -1,5 +1,5 @@
-import { get, setMany, set } from 'idb-keyval';
-import type { ActiveSession, AppData, PlanState, Profile, SessionLog } from '../domain/types';
+import { get, setMany } from 'idb-keyval';
+import type { AppData } from '../domain/types';
 
 export const SCHEMA_VERSION = 1;
 
@@ -8,10 +8,12 @@ export async function loadAll(): Promise<AppData> {
   return { profile: profile ?? null, plan: plan ?? null, sessions: sessions ?? [], active: active ?? null };
 }
 
-export const saveProfile = (p: Profile) => setMany([['profile', p], ['schemaVersion', SCHEMA_VERSION]]);
-export const savePlan = (s: PlanState) => set('plan', s);
-export const saveSessions = (list: SessionLog[]) => set('sessions', list);
-export const saveActive = (a: ActiveSession | null) => set('active', a);
+/** Writes the changed keys in one transaction, so finishing a workout never lands half-saved. */
+export function saveChanges(patch: Partial<AppData>) {
+  const entries: [string, unknown][] = Object.entries(patch);
+  if (patch.profile) entries.push(['schemaVersion', SCHEMA_VERSION]);
+  return entries.length ? setMany(entries) : Promise.resolve();
+}
 
 /** Replaces everything in one transaction, so a failed import never leaves half the data. */
 export const saveAll = (d: AppData) =>

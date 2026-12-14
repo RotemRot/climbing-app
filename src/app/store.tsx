@@ -6,7 +6,7 @@ import { acceptSuggestion as accept, dismissSuggestion as dismiss } from '../dom
 import { alternativesFor, removeExercise, restoreExercise, swapExercise } from '../domain/swap';
 import type { ActiveSession, AppData, Phase, PlannedSession, Profile, SessionBlock, SessionLog, Suggestion } from '../domain/types';
 import { exportBackup, parseBackup } from '../storage/backup';
-import { loadAll, requestPersist, saveActive, saveAll, savePlan, saveProfile as dbSaveProfile, saveSessions } from '../storage/db';
+import { loadAll, requestPersist, saveAll, saveChanges } from '../storage/db';
 import { backupName, downloadText } from './download';
 import { finishPreview, type FinishInput } from './finish';
 
@@ -17,12 +17,12 @@ export interface View { tab: Tab; overlay: Overlay; param?: string }
 const EMPTY: AppData = { profile: null, plan: null, sessions: [], active: null };
 
 function persist(prev: AppData, next: AppData) {
-  const jobs: Promise<unknown>[] = [];
-  if (prev.profile !== next.profile && next.profile) jobs.push(dbSaveProfile(next.profile));
-  if (prev.plan !== next.plan && next.plan) jobs.push(savePlan(next.plan));
-  if (prev.sessions !== next.sessions) jobs.push(saveSessions(next.sessions));
-  if (prev.active !== next.active) jobs.push(saveActive(next.active));
-  return Promise.all(jobs);
+  const patch: Partial<AppData> = {};
+  if (prev.profile !== next.profile && next.profile) patch.profile = next.profile;
+  if (prev.plan !== next.plan && next.plan) patch.plan = next.plan;
+  if (prev.sessions !== next.sessions) patch.sessions = next.sessions;
+  if (prev.active !== next.active) patch.active = next.active;
+  return saveChanges(patch);
 }
 
 function useAppState() {
@@ -45,7 +45,8 @@ function useAppState() {
     if (next === prev) return Promise.resolve();
     ref.current = next;
     setData(next);
-    return persist(prev, next);
+    // Memory is already ahead of disk here; tell the user while an export can still save the data.
+    return persist(prev, next).catch(() => window.alert('השמירה נכשלה, הנתונים עלולים לא להישמר. כדאי לייצא גיבוי עכשיו (פרופיל ← ייצוא גיבוי).'));
   }, []);
 
   const updateActive = useCallback(
