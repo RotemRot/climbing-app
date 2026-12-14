@@ -38,7 +38,8 @@ function MiniBar() {
 function ShellInner() {
   const { data, view, actions } = useApp();
   if (!data.profile) return <Profile onboarding />;
-  const { overlay } = view;
+  // Workout overlays need an active session; fall back to the tab if it just ended.
+  const overlay = view.overlay !== 'session-detail' && !data.active ? null : view.overlay;
   const screens: Record<Tab, () => ReactElement> = { today: Today, plan: Plan, progress: Progress, profile: () => <Profile /> };
   const Screen = screens[view.tab];
   return (
