@@ -50,6 +50,35 @@ test('hang timer is computed from the saved start, so it survives reload', async
   expect(timer.textContent).toContain('חזרה 1 מתוך 5');
 });
 
+describe('pickups', () => {
+  const pickups = (hang: number | null = null) => {
+    const plan = buildNextSession({ ...PLAN, queue: ['P1C'] }, PROFILE, [], 'ok', Date.now());
+    return seed({ plan, openSlot: 'fingers', hang: hang === null ? null : { slot: 'fingers', startedAt: Date.now() - hang * 1000, pauses: [] } });
+  };
+  const card = () => screen.findByRole('region', { name: 'פיק-אפ' });
+
+  test('the weight can be set on the card', async () => {
+    await renderApp(pickups());
+    await userEvent.click(within(await card()).getByRole('button', { name: 'הוסף משקל' }));
+    await userEvent.click(within(await card()).getByRole('button', { name: 'הוסף משקל' }));
+    expect(await block('fingers')).toMatchObject({ edited: true, planned: { addedKg: 10 }, prescribed: { sets: 3, reps: 5, addedKg: 12 } });
+  });
+
+  // 5s prep, then 10s right, 5s switch, 10s left, 5s switch; a set is 145s, then 60s rest
+  test.each([
+    [6, 'יד ימין', 'חזרה 1 מתוך 5', 'סט 1 מתוך 3'],
+    [16, 'החלף יד', 'חזרה 1 מתוך 5', 'סט 1 מתוך 3'],
+    [21, 'יד שמאל', 'חזרה 1 מתוך 5', 'סט 1 מתוך 3'],
+    [36, 'יד ימין', 'חזרה 2 מתוך 5', 'סט 1 מתוך 3'],
+    [152, 'מנוחה בין סטים', 'חזרה 5 מתוך 5', 'סט 1 מתוך 3'],
+    [212, 'יד ימין', 'חזרה 1 מתוך 5', 'סט 2 מתוך 3'],
+  ])('timer at %ss: %s', async (at, ...texts) => {
+    await renderApp(pickups(at));
+    const timer = within(await card()).getByRole('timer');
+    for (const t of texts) expect(timer.textContent).toContain(t);
+  });
+});
+
 test('the global clock pauses and resumes', async () => {
   await renderApp(seed());
   await userEvent.click(await screen.findByRole('button', { name: /השהה אימון/ }));

@@ -1,8 +1,9 @@
 import { useApp } from '../../app/store';
 import { useHangCues } from '../../app/cues';
+import { exerciseById } from '../../domain/exercises';
 import { ASSIST_NAMES } from '../../domain/format';
 import { hangSkipOffset, hangTimerAt, type HangPhase } from '../../domain/timer';
-import type { HangParams, Pause, SessionBlock } from '../../domain/types';
+import type { HangParams, HangTiming, Pause, SessionBlock, StrengthParams } from '../../domain/types';
 import { Hold } from '../icons';
 import { Num, NumText } from '../Num';
 import { useNow } from '../useNow';
@@ -65,7 +66,10 @@ const isPaused = (pauses: Pause[]) => pauses.at(-1)?.to === undefined && pauses.
 
 export function HangBody({ block }: { block: SessionBlock }) {
   const { data, actions } = useApp();
-  const p = block.prescribed as HangParams;
+  const target = block.prescribed as HangParams | StrengthParams;
+  const hold = exerciseById(block.exerciseId)?.hold;
+  // a hold alternates hands, so each rep is two timer reps: right, then left
+  const p: HangTiming = target.kind === 'strength' ? { ...hold!, sets: target.sets, reps: target.reps * 2 } : target;
   const timer = data.active?.hang?.slot === block.slot ? data.active.hang : null;
   const paused = timer ? isPaused(timer.pauses) : false;
   const now = useNow(250, !!timer && !paused);
@@ -82,8 +86,9 @@ export function HangBody({ block }: { block: SessionBlock }) {
   };
   const skip = () => timer && setHang({ ...timer, startedAt: timer.startedAt - hangSkipOffset(p, timer.startedAt, timer.pauses, Date.now()) });
 
-  const load = p.assist !== null ? ASSIST_NAMES[p.assist] : p.addedKg ? `+${p.addedKg} ק״ג` : 'משקל גוף';
   const phase = st?.phase ?? 'prep';
+  const rep = st?.rep ?? 1;
+  const phaseLabel = hold && phase === 'hang' ? (rep % 2 ? 'יד ימין' : 'יד שמאל') : hold && phase === 'rest' ? 'החלף יד' : PHASE_LABEL[phase];
   const left = st ? st.secondsLeft : 5;
   const frac = st && st.phaseTotal ? st.secondsLeft / st.phaseTotal : 1;
   const label = !timer ? 'התחל' : st?.phase === 'done' ? 'שוב' : paused ? 'המשך' : 'השהה';
@@ -91,10 +96,10 @@ export function HangBody({ block }: { block: SessionBlock }) {
   return (
     <div className="col" style={{ gap: 10 }}>
       <div className="wrap">
-        <span className="pill"><NumText text={`אחיזה ${p.edgeMm} מ״מ`} /></span>
-        <span className="pill">חצי כיווץ</span>
-        <span className="pill"><NumText text={load} /></span>
-        <span className="pill"><NumText text={`${p.hangS} ש׳ תלייה · ${p.restS} ש׳ מנוחה × ${p.reps}${p.sets > 1 ? ` · ${p.sets} סטים` : ''}`} /></span>
+        {target.kind === 'hang' && <span className="pill"><NumText text={`אחיזה ${target.edgeMm} מ״מ`} /></span>}
+        <span className="pill">{hold ? 'צביטה' : 'חצי כיווץ'}</span>
+        {target.kind === 'hang' && <span className="pill"><NumText text={target.assist !== null ? ASSIST_NAMES[target.assist] : target.addedKg ? `+${target.addedKg} ק״ג` : 'משקל גוף'} /></span>}
+        <span className="pill"><NumText text={`${p.hangS} ש׳ ${hold ? 'לכל יד' : 'תלייה'} · ${p.restS} ש׳ ${hold ? 'החלפה' : 'מנוחה'} × ${target.reps}${p.sets > 1 ? ` · ${p.sets} סטים` : ''}`} /></span>
       </div>
       <div className="row" style={{ gap: 16 }}>
         <div style={{ position: 'relative', width: 156, height: 156, flex: 'none' }}>
@@ -103,9 +108,10 @@ export function HangBody({ block }: { block: SessionBlock }) {
             <circle cx="78" cy="78" r="68" fill="none" stroke={PHASE_COLOR[phase]} strokeWidth="10" strokeLinecap="round" strokeDasharray={RING} strokeDashoffset={RING * (1 - frac)} />
           </svg>
           <div role="timer" aria-live="polite" style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2 }}>
-            <span style={{ fontSize: 13, fontWeight: 700, color: PHASE_COLOR[phase] }}>{PHASE_LABEL[phase]}</span>
+            <span style={{ fontSize: 13, fontWeight: 700, color: PHASE_COLOR[phase] }}>{phaseLabel}</span>
             <span style={{ fontSize: 46, fontWeight: 800, lineHeight: 1 }}><Num>{left}</Num></span>
-            <span className="small muted"><NumText text={`חזרה ${st?.rep ?? 1} מתוך ${p.reps}`} /></span>
+            <span className="small muted"><NumText text={`חזרה ${hold ? Math.ceil(rep / 2) : rep} מתוך ${target.reps}`} /></span>
+            {hold && <span className="small muted"><NumText text={`סט ${st?.set ?? 1} מתוך ${p.sets}`} /></span>}
           </div>
         </div>
         <div className="col grow">
@@ -114,7 +120,7 @@ export function HangBody({ block }: { block: SessionBlock }) {
             <button type="button" className="btn grow" style={{ fontWeight: 400, fontSize: 13 }} onClick={() => setHang(null)} disabled={!timer}>אפס</button>
             <button type="button" className="btn grow" style={{ fontWeight: 400, fontSize: 13, whiteSpace: 'nowrap', padding: '0 6px' }} onClick={skip} disabled={!timer || st?.phase === 'done'}>דלג שלב</button>
           </div>
-          <span className="small muted" style={{ fontSize: 11 }}>צפצוף בשלוש השניות שלפני כל תלייה. המסך נשאר דולק.</span>
+          <span className="small muted" style={{ fontSize: 11 }}>צפצוף בשלוש השניות שלפני כל {hold ? 'הרמה' : 'תלייה'}. המסך נשאר דולק.</span>
         </div>
       </div>
     </div>

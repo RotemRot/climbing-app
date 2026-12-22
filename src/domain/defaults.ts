@@ -17,7 +17,9 @@ export function defaultParams(ex: Exercise, profile: Profile, _phase: Phase, blo
         : { ...base, assist: null, restS: 180 };
     }
     case 'strength':
-      return ex.goal === 'pull_strength' || ex.goal === 'finger_strength'
+      // two-handed 10s holds: 3 sets fill the 10-minute block, and 10kg is a light start for one hand
+      if (ex.hold) return { kind: 'strength', sets: 3, reps: 5, addedKg: 10 };
+      return ex.goal === 'pull_strength'
         ? { kind: 'strength', sets: 4, reps: 5, addedKg: 0 }
         : { kind: 'strength', sets: 3, reps: 8, addedKg: 0 };
     case 'timed':

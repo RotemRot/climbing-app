@@ -34,6 +34,12 @@ test('pull strength starts at 4×5 bodyweight', () => {
   expect(d('pullups')).toEqual({ kind: 'strength', sets: 4, reps: 5, addedKg: 0 });
 });
 
+test('pickups start with a light weight, in sets that fit the 10-minute block', () => {
+  expect(d('pickups')).toEqual({ kind: 'strength', sets: 3, reps: 5, addedKg: 10 });
+  const { hangS, restS, setRestS } = exerciseById('pickups')!.hold!;
+  expect(3 * (10 * hangS + 9 * restS) + 2 * setRestS).toBeLessThanOrEqual(600);
+});
+
 test('core and antagonist start at 3×8', () => {
   expect(d('pushups')).toEqual({ kind: 'strength', sets: 3, reps: 8, addedKg: 0 });
 });

@@ -13,6 +13,7 @@ export type Edge = 25 | 20 | 18 | 15;
 
 export type ProblemsParams = { kind: 'problems'; count: number; gradeLow: number; gradeHigh: number; attempts?: number; rounds?: number; restMin?: number };
 export type HangParams = { kind: 'hang'; edgeMm: Edge; assist: AssistLevel | null; addedKg: number; hangS: number; restS: number; reps: number; sets: number; setRestS: number };
+export type HangTiming = Pick<HangParams, 'hangS' | 'restS' | 'reps' | 'sets' | 'setRestS'>;
 export type StrengthParams = { kind: 'strength'; sets: number; reps: number; addedKg: number };
 export type TimedParams = { kind: 'timed'; minutes: number };
 export type Params = ProblemsParams | HangParams | StrengthParams | TimedParams;
@@ -29,6 +30,8 @@ export interface Exercise {
   fingerLoad: FingerLoad;
   phases: Phase[];
   stresses: BodyArea[];
+  /** A strength lift held for time, one hand after the other: runs on the hang timer. restS is the hand switch. */
+  hold?: { hangS: number; restS: number; setRestS: number };
 }
 
 export type TemplateId = 'P1A' | 'P1B' | 'P1C' | 'P2A' | 'P2B' | 'P2C' | 'P3A' | 'P3B' | 'P3C';
@@ -68,6 +71,8 @@ export interface SessionBlock {
   bonus?: boolean;
   /** The user edited the target by hand: it becomes the new base (spec 8.4). */
   edited?: boolean;
+  /** The target before the first manual edit, so only what the user changed becomes the base. */
+  planned?: Params;
 }
 export interface PlannedSession { templateId: TemplateId; name: string; readiness: Readiness; blocks: SessionBlock[]; minutes: number; notes: string[] }
 export interface SessionLog extends PlannedSession {

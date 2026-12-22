@@ -3,7 +3,13 @@ import { exerciseById } from './exercises';
 import { changedPart, paramSummary, RATING_LABELS } from './format';
 import { rate, step } from './progression';
 import { PHASE_ROTATION } from './templates';
-import type { Change, ExerciseState, PlanState, Profile, Rating, SessionBlock, SessionLog } from './types';
+import type { Change, ExerciseState, Params, PlanState, Profile, Rating, SessionBlock, SessionLog } from './types';
+
+/** Only the fields the user changed: a tired, deload or bonus-reps target must not become the base with them. */
+const editedBase = (b: SessionBlock, base: Params): Params =>
+  b.planned && base.kind === b.prescribed.kind
+    ? { ...base, ...Object.fromEntries(Object.entries(b.prescribed).filter(([k, v]) => v !== b.planned![k as keyof Params])) }
+    : b.prescribed;
 
 /**
  * Applies a finished session to the plan: per-exercise progression from ratings (8.4),
@@ -35,8 +41,9 @@ export function applySessionLog(
     let es = current(b.exerciseId, b.minutes);
     if (!ex || !es) continue;
     if (b.edited) {
-      es = { params: b.prescribed, initial: b.prescribed, streak: null };
-      changes.push({ exerciseId: ex.id, dir: 'same', text: `${ex.name}: יעד חדש ${paramSummary(b.prescribed)}`, reason: 'עריכה ידנית' });
+      const p = editedBase(b, es.params);
+      es = { params: p, initial: p, streak: null };
+      changes.push({ exerciseId: ex.id, dir: 'same', text: `${ex.name}: יעד חדש ${paramSummary(p)}`, reason: 'עריכה ידנית' });
     }
     if (b.rating) {
       const r = rate(es, b.rating, ctx);
@@ -85,7 +92,8 @@ export function nextTimePreview(state: PlanState, profile: Profile, b: SessionBl
   const ex = exerciseById(b.exerciseId);
   if (!ex) return '';
   const saved = state.exercises[ex.id];
-  const base = b.edited ? b.prescribed : saved && saved.params.kind === ex.kind ? saved.params : defaultParams(ex, profile, state.phase, b.minutes);
+  const current = saved && saved.params.kind === ex.kind ? saved.params : defaultParams(ex, profile, state.phase, b.minutes);
+  const base = b.edited ? editedBase(b, current) : current;
   const es: ExerciseState = b.edited || !saved ? { params: base, initial: base, streak: null } : saved;
   const r = rate(es, rating, { phase: state.phase, bodyWeightKg: profile.bodyWeightKg });
   return r.dir === 'same' ? 'בפעם הבאה: אותו יעד' : `בפעם הבאה: ${changedPart(es.params, r.state.params)[0]}`;

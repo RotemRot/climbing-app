@@ -42,7 +42,7 @@ function OpenCard({ block, next }: { block: SessionBlock; next?: SessionBlock })
   const ex = exerciseById(block.exerciseId);
   if (!ex) return null;
   const color = GOAL_COLORS[ex.goal];
-  const Body = { problems: ProblemsBody, hang: HangBody, strength: StrengthBody, timed: TimedBody }[block.prescribed.kind];
+  const Body = { problems: ProblemsBody, hang: HangBody, strength: ex.hold ? HangBody : StrengthBody, timed: TimedBody }[block.prescribed.kind];
   const nextName = next && exerciseById(next.exerciseId)?.name;
   return (
     <section aria-labelledby={`card-${block.slot}`} className="col" style={{ background: 'var(--card)', border: `1.5px solid ${color}`, borderRadius: 20, padding: 14, gap: 12 }}>
@@ -56,7 +56,7 @@ function OpenCard({ block, next }: { block: SessionBlock; next?: SessionBlock })
         <button type="button" className="icon-btn" aria-label="ערוך יעד" aria-pressed={editing} onClick={() => setEditing((e) => !e)}><PencilIcon size={16} /></button>
         <button type="button" className="icon-btn" aria-label={`החלף את ${ex.name}`} onClick={() => actions.open('swap', block.slot)}><SwapIcon size={16} /></button>
       </div>
-      {editing && <TargetEditor block={block} />}
+      {editing ? <TargetEditor block={block} /> : ex.hold && <TargetEditor block={block} only="משקל" />}
       <Body block={block} />
       <RatingRow block={block} />
       {next ? (
