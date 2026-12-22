@@ -77,6 +77,24 @@ describe('readiness', () => {
     expect(s.minutes).toBe(90);
   });
 
+  test('more reps: strength and the main climb only, same minutes, no bonus', () => {
+    const ok = buildNextSession(plan({ queue: ['P1C'] }), PROFILE, [], 'ok', NOW);
+    const s = buildNextSession(plan({ queue: ['P1C'] }), PROFILE, [], 'fresh', NOW, 'reps');
+    expect(s.minutes).toBe(ok.minutes);
+    expect(block(s, 'bonus')).toBeUndefined();
+    expect(block(s, 'main')).toMatchObject({ prescribed: { count: 12 } });
+    expect(block(s, 'pull')).toMatchObject({ prescribed: { sets: 4, reps: 6 } });
+    expect(block(s, 'legs')).toMatchObject({ prescribed: { sets: 3, reps: 9 } });
+    for (const slot of ['warmup', 'fingers', 'core']) expect(block(s, slot)).toEqual(block(ok, slot));
+  });
+
+  test('more reps leaves 4x4 alone, and adds nothing with pain or in a deload week', () => {
+    const build = (p: PlanState, r: 'ok' | 'fresh') => buildNextSession(p, PROFILE, [], r, NOW, 'reps').blocks;
+    const p3 = plan({ phase: 3, queue: ['P3A'] });
+    expect(build(p3, 'fresh').find((b) => b.slot === 'main')).toEqual(build(p3, 'ok').find((b) => b.slot === 'main'));
+    for (const p of [plan({ pain: { areas: ['elbow'], sessionsLeft: 1, askAgain: true } }), plan({ deloadUntil: NOW + DAY })]) expect(build(p, 'fresh')).toEqual(build(p, 'ok'));
+  });
+
   test('fresh adds no bonus while pain is active', () => {
     const s = buildNextSession(plan({ pain: { areas: ['elbow'], sessionsLeft: 1, askAgain: true } }), PROFILE, [], 'fresh', NOW);
     expect(block(s, 'bonus')).toBeUndefined();

@@ -4,6 +4,7 @@ import { exerciseById } from '../../domain/exercises';
 import { paramSummary } from '../../domain/format';
 import { buildNextSession, daysBetween, suggestReadiness } from '../../domain/session';
 import { evaluateSuggestion, phaseStart } from '../../domain/suggestions';
+import { blockedAreas } from '../../domain/swap';
 import { PHASE_NAMES } from '../../domain/templates';
 import type { BodyArea, Readiness } from '../../domain/types';
 import { InfoButton } from '../ExerciseInfo';
@@ -19,8 +20,8 @@ const NOTE: Record<Readiness, string> = {
   ok: 'האימון כמתוכנן.',
   fresh: 'נוסף בלוק בונוס: 2 בעיות פרויקט בדרגה מעל.',
 };
-// the engine skips the bonus when it would pass the session maximum, in a deload week or with pain
-const NO_BONUS = 'לא נוסף בלוק בונוס: אין מקום לעוד 10 דקות בלי לעבור את אורך האימון המקסימלי, או שזה שבוע הורדת עומס או שיש כאב.';
+const NO_EXTRA = 'אין תוספת היום, בגלל כאב או שבוע הורדת עומס.';
+const NO_ROOM = 'אין מקום לבלוק בונוס באורך האימון שהגדרת. ';
 export const AREA_NAMES: Record<BodyArea, string> = { fingers: 'אצבעות', shoulder: 'כתף', elbow: 'מרפק', wrist: 'שורש כף היד' };
 export const PHASE_WEEKS = { 1: 4, 2: 6, 3: 4 } as const;
 const WEEK = 7 * 86_400_000;
@@ -43,13 +44,19 @@ function TodayAt({ now }: { now: number }) {
   const plan = data.plan!;
   const suggested = useMemo(() => suggestReadiness(data.sessions, plan, now), [data.sessions, plan, now]);
   const [readiness, setReadiness] = useState<Readiness>(suggested.readiness);
-  const session = useMemo(() => buildNextSession(plan, data.profile!, data.sessions, readiness, now), [plan, data.profile, data.sessions, readiness, now]);
+  const [extra, setExtra] = useState<'bonus' | 'reps'>('bonus');
+  const session = useMemo(() => buildNextSession(plan, data.profile!, data.sessions, readiness, now, extra), [plan, data.profile, data.sessions, readiness, now, extra]);
   const suggestion = evaluateSuggestion(plan, data.sessions, now);
   const empty = session.blocks.length === 0;
   const last = data.sessions.at(-1);
   const week = Math.floor((now - (phaseStart(plan, data.sessions) ?? now)) / WEEK) + 1;
   const weeks = PHASE_WEEKS[plan.phase];
   const deload = plan.deloadUntil !== null && now < plan.deloadUntil;
+  const hasExtra = readiness === 'fresh' && !empty && !deload && blockedAreas(plan, data.profile!).length === 0;
+  const hasBonus = session.blocks.some((b) => b.bonus);
+  const noRoom = hasExtra && extra === 'bonus' && !hasBonus;
+  const main = session.blocks.find((b) => b.slot === 'main')?.prescribed;
+  const repsNote = `${noRoom ? NO_ROOM : ''}להיום בלבד: עוד חזרה בכל סט כוח${main?.kind === 'problems' && !main.rounds ? ' ועוד 2 בעיות בבלוק הטיפוס' : ''}.`;
   const date = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
 
   return (
@@ -138,7 +145,13 @@ function TodayAt({ now }: { now: number }) {
           ))}
         </div>
         {suggested.reason && readiness === suggested.readiness && <span className="small" style={{ color: 'var(--teal)' }}>{suggested.reason}</span>}
-        <span className="muted small">{readiness === 'fresh' && !session.blocks.some((b) => b.bonus) ? NO_BONUS : NOTE[readiness]}</span>
+        {hasExtra && (
+          <div className="grid2" role="group" aria-label="סוג התוספת">
+            <button type="button" className="chip" aria-pressed={hasBonus} disabled={noRoom} onClick={() => setExtra('bonus')}>בלוק בונוס</button>
+            <button type="button" className="chip" aria-pressed={!hasBonus} onClick={() => setExtra('reps')}>יותר חזרות</button>
+          </div>
+        )}
+        <span className="muted small">{readiness !== 'fresh' || hasBonus ? NOTE[readiness] : hasExtra ? <NumText text={repsNote} /> : NO_EXTRA}</span>
       </div>
 
       <div className="row">
