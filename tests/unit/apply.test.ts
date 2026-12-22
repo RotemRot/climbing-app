@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { applySessionLog } from '../../src/domain/apply';
+import { applySessionLog, nextTimePreview } from '../../src/domain/apply';
 import { createInitialPlanState } from '../../src/domain/session';
 import type { Params, PlanState, SessionBlock, SessionLog } from '../../src/domain/types';
 import { PROFILE } from '../fixtures/data';
@@ -57,6 +57,14 @@ test('a manual edit becomes the new base', () => {
   const { state, changes } = applySessionLog(withVol(vol(12, 3, 4)), log([{ edited: true, prescribed: vol(8, 4, 4) }]), PROFILE, NOW, []);
   expect(state.exercises.volume_boulders).toMatchObject({ params: vol(8, 4, 4), initial: vol(8, 4, 4) });
   expect(changes[0]).toMatchObject({ dir: 'same', text: 'בולדרים בנפח: יעד חדש 8 בעיות · V4', reason: 'עריכה ידנית' });
+});
+
+test('a manual edit on an adjusted day saves only what the user changed', () => {
+  const lift = (sets: number, addedKg: number): Params => ({ kind: 'strength', sets, reps: 5, addedKg });
+  const b = { slot: 'fingers', exerciseId: 'pickups', edited: true, planned: lift(2, 10), prescribed: lift(2, 15) };
+  const { state } = applySessionLog(st(), log([b], { readiness: 'tired' }), PROFILE, NOW, []);
+  expect(state.exercises.pickups).toMatchObject({ params: lift(3, 15), initial: lift(3, 15) });
+  expect(nextTimePreview(st(), PROFILE, { minutes: 10, ...b }, 'easy')).toBe('בפעם הבאה: 3×6');
 });
 
 test('two low-RPE sessions add an extra main step', () => {

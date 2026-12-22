@@ -1,8 +1,9 @@
 import { useApp } from '../../app/store';
 import { formatRange } from '../../domain/grades';
+import { exerciseById } from '../../domain/exercises';
 import { ASSIST_NAMES } from '../../domain/format';
 import type { AssistLevel, Edge, Params, SessionBlock } from '../../domain/types';
-import { Num } from '../Num';
+import { NumText } from '../Num';
 
 const EDGES: Edge[] = [25, 20, 18, 15];
 interface Field { label: string; value: string; dec: () => Params | null; inc: () => Params | null; noun: string }
@@ -39,17 +40,18 @@ function fields(p: Params): Field[] {
 }
 
 /** Manual target edit: the edited target becomes the new base after the session (spec 8.4). */
-export function TargetEditor({ block }: { block: SessionBlock }) {
+export function TargetEditor({ block, only }: { block: SessionBlock; only?: string }) {
   const { actions } = useApp();
-  const set = (p: Params | null) => p && actions.updateBlock(block.slot, (b) => ({ ...b, prescribed: p, edited: true }));
+  const hold = !!exerciseById(block.exerciseId)?.hold;
+  const set = (p: Params | null) => p && actions.updateBlock(block.slot, (b) => ({ ...b, prescribed: p, edited: true, planned: b.planned ?? b.prescribed }));
   return (
     <div className="col" style={{ background: 'var(--raised)', borderRadius: 14, padding: 10 }}>
-      {fields(block.prescribed).map((x) => (
+      {fields(block.prescribed).filter((x) => !only || x.noun === only).map((x) => (
         <div key={x.label} className="row between">
-          <span className="small muted">{x.label}</span>
+          <span className="small muted">{hold && x.noun === 'משקל' ? 'משקל לכל יד' : x.label}</span>
           <div className="row" dir="ltr" style={{ gap: 6 }}>
             <button type="button" className="icon-btn" style={{ background: 'var(--card)' }} aria-label={`הורד ${x.noun}`} onClick={() => set(x.dec())}>−</button>
-            <span style={{ minWidth: 84, textAlign: 'center', fontWeight: 700 }}><Num>{x.value}</Num></span>
+            <span dir="rtl" style={{ minWidth: 84, textAlign: 'center', fontWeight: 700 }}><NumText text={x.value} /></span>
             <button type="button" className="icon-btn" style={{ background: 'var(--card)' }} aria-label={`הוסף ${x.noun}`} onClick={() => set(x.inc())}>+</button>
           </div>
         </div>

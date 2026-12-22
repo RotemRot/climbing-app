@@ -1,4 +1,4 @@
-import type { HangParams, Pause } from './types';
+import type { HangTiming, Pause } from './types';
 
 /** Time since `startedAt`, minus paused spans. Pure, so it survives reloads and a sleeping screen. */
 export function elapsedMs(startedAt: number, pauses: Pause[], now: number): number {
@@ -19,7 +19,7 @@ export interface HangState { phase: HangPhase; secondsLeft: number; phaseTotal: 
 
 const PREP_S = 5;
 
-function segments(p: HangParams) {
+function segments(p: HangTiming) {
   const out: { phase: HangPhase; dur: number; rep: number; set: number }[] = [{ phase: 'prep', dur: PREP_S, rep: 1, set: 1 }];
   for (let set = 1; set <= p.sets; set++) {
     for (let rep = 1; rep <= p.reps; rep++) {
@@ -31,7 +31,7 @@ function segments(p: HangParams) {
   return out;
 }
 
-function locate(p: HangParams, startedAt: number, pauses: Pause[], now: number) {
+function locate(p: HangTiming, startedAt: number, pauses: Pause[], now: number) {
   let t = elapsedMs(startedAt, pauses, now) / 1000;
   const segs = segments(p);
   for (const s of segs) {
@@ -43,12 +43,12 @@ function locate(p: HangParams, startedAt: number, pauses: Pause[], now: number) 
 }
 
 /** Where the hangboard protocol is at `now`: prep 5s, then reps × (hang, rest), setRest between sets. */
-export function hangTimerAt(p: HangParams, startedAt: number, pauses: Pause[], now: number): HangState {
+export function hangTimerAt(p: HangTiming, startedAt: number, pauses: Pause[], now: number): HangState {
   const { s, left } = locate(p, startedAt, pauses, now);
   return { phase: s.phase, secondsLeft: Math.ceil(left), phaseTotal: s.dur, rep: s.rep, set: s.set };
 }
 
 /** Ms to subtract from `startedAt` to jump to the next phase boundary. */
-export function hangSkipOffset(p: HangParams, startedAt: number, pauses: Pause[], now: number): number {
+export function hangSkipOffset(p: HangTiming, startedAt: number, pauses: Pause[], now: number): number {
   return Math.round(locate(p, startedAt, pauses, now).left * 1000);
 }
