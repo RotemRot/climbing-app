@@ -40,6 +40,42 @@ test('fresh adds the bonus block live', async () => {
   expect(within(card()).getByText(/בונוס/)).toBeInTheDocument();
 });
 
+test('fresh fits a shorter bonus into an 80-minute workout', async () => {
+  await renderApp(seed({}, { queue: ['P1C'] }));
+  await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
+  expect(card().textContent).toContain('90 דק׳');
+  expect(within(card()).getByText(/בונוס:/)).toBeInTheDocument();
+});
+
+test('fresh adds reps instead when there is no room for the bonus', async () => {
+  await renderApp(seed({}, { queue: ['P1B'] }));
+  await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
+  expect(card().textContent).toContain('85 דק׳');
+  expect(within(card()).queryByText(/בונוס:/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'בלוק בונוס' })).toBeDisabled();
+  expect(card().textContent).toContain('4×6');
+  expect(await findFullText('אין מקום לבלוק בונוס באורך האימון שהגדרת. להיום בלבד: עוד חזרה בכל סט כוח ועוד 2 בעיות בבלוק הטיפוס.')).not.toHaveLength(0);
+});
+
+test('fresh can add reps instead of a bonus block, and go back', async () => {
+  await renderApp(seed());
+  await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
+  await userEvent.click(screen.getByRole('button', { name: 'יותר חזרות' }));
+  expect(card().textContent).toContain('75 דק׳');
+  expect(card().textContent).toContain('12 בעיות');
+  expect(card().textContent).toContain('3×9');
+  expect(within(card()).queryByText(/בונוס:/)).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'בלוק בונוס' }));
+  expect(within(card()).getByText(/בונוס:/)).toBeInTheDocument();
+});
+
+test('no extra to choose in a deload week', async () => {
+  await renderApp(seed({}, { deloadUntil: Date.now() + DAY }));
+  await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
+  expect(screen.queryByRole('button', { name: 'יותר חזרות' })).toBeNull();
+  expect(screen.getByText(/אין תוספת היום/)).toBeInTheDocument();
+});
+
 test('start creates an active session with startedAt', async () => {
   await renderApp(seed());
   await userEvent.click(await screen.findByRole('button', { name: 'התחל אימון' }));

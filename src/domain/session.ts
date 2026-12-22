@@ -116,11 +116,21 @@ function templateFor(id: string, ctx: Ctx, history: SessionLog[], now: number): 
   return peThisWeek ? { template: t, name: t.name } : { template: { ...TEMPLATES.P3A, id: 'P2B', phase: 2 }, name: '4x4' };
 }
 
+/** Fresh, without a bonus block: one more rep per strength set, two more problems on the main climb. Fingers, core and 4x4 stay as they are. */
+const moreReps = (b: SessionBlock): SessionBlock => {
+  const p = b.prescribed;
+  const { goal } = exerciseById(b.exerciseId)!;
+  if (p.kind === 'strength' && goal !== 'finger_strength' && goal !== 'core') return { ...b, prescribed: { ...p, reps: p.reps + 1 } };
+  if (p.kind === 'problems' && b.slot === 'main' && !p.rounds) return { ...b, prescribed: { ...p, count: p.count + 2 } };
+  return b;
+};
+
 /**
  * Builds the next session. Precedence: pain > deload > readiness > progression.
  * Pain, deload and readiness change only this copy, never `state`.
+ * When fresh, `extra` picks a bonus block or more reps; with no room for the block it is more reps.
  */
-export function buildNextSession(state: PlanState, profile: Profile, history: SessionLog[], readiness: Readiness, now: number): PlannedSession {
+export function buildNextSession(state: PlanState, profile: Profile, history: SessionLog[], readiness: Readiness, now: number, extra: 'bonus' | 'reps' = 'bonus'): PlannedSession {
   const ctx: Ctx = { state, profile, notes: [] };
   const lastHigh = [...history].reverse().find((s) => s.blocks.some((b) => !b.skipped && isHigh(b)));
   const fingerGap = lastHigh !== undefined && now - lastHigh.endedAt < FINGER_GAP_MS;
@@ -161,11 +171,15 @@ export function buildNextSession(state: PlanState, profile: Profile, history: Se
     }
   }
 
-  const main = blocks.find((b) => b.slot === 'main');
-  if (readiness === 'fresh' && !deload && main && blockedAreas(state, profile).length === 0 && total(blocks) + 15 <= profile.sessionMinutes[1]) {
-    const p = main.prescribed;
-    const prescribed: Params = p.kind === 'problems' ? { ...p, count: 2, ...band(shiftUp(p.gradeLow, p.gradeHigh)) } : p.kind === 'timed' ? { kind: 'timed', minutes: 15 } : p;
-    blocks.push({ slot: 'bonus', exerciseId: main.exerciseId, minutes: 15, prescribed, bonus: true });
+  if (readiness === 'fresh' && !deload && blockedAreas(state, profile).length === 0) {
+    const main = blocks.find((b) => b.slot === 'main');
+    // the bonus takes what is left up to the session maximum: 15 minutes, or at least 10
+    const room = Math.min(15, profile.sessionMinutes[1] - total(blocks));
+    if (extra === 'bonus' && main && room >= 10) {
+      const p = main.prescribed;
+      const prescribed: Params = p.kind === 'problems' ? { ...p, count: 2, ...band(shiftUp(p.gradeLow, p.gradeHigh)) } : p.kind === 'timed' ? { kind: 'timed', minutes: room } : p;
+      blocks.push({ slot: 'bonus', exerciseId: main.exerciseId, minutes: room, prescribed, bonus: true });
+    } else blocks = blocks.map(moreReps);
   }
 
   return {
