@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { finishPreview } from '../../app/finish';
 import { useApp } from '../../app/store';
 import { PHASE_NAMES } from '../../domain/templates';
+import { phaseStart } from '../../domain/suggestions';
 import { elapsedMs } from '../../domain/timer';
 import type { BodyArea, Change } from '../../domain/types';
 import { BackIcon, Hold } from '../icons';
@@ -42,7 +43,7 @@ export function Summary() {
   const problems = a.plan.blocks.reduce((n, b) => n + (b.prescribed.kind === 'problems' ? b.done ?? 0 : 0), 0);
   const blocks = a.plan.blocks.filter((b) => !b.skipped).length;
   const plan = data.plan!;
-  const weeksLeft = Math.max(0, Math.ceil(PHASE_WEEKS[plan.phase] - (now - plan.phaseStartedAt) / (7 * 86_400_000)));
+  const weeksLeft = Math.max(0, Math.ceil(PHASE_WEEKS[plan.phase] - (now - (phaseStart(plan, data.sessions) ?? a.startedAt)) / (7 * 86_400_000)));
   const togglePain = (x: BodyArea) => setPain((p) => (p.includes(x) ? p.filter((y) => y !== x) : [...p, x]));
 
   const save = async () => {

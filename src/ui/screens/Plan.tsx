@@ -5,6 +5,7 @@ import { formatBand } from '../../domain/grades';
 import { paramSummary } from '../../domain/format';
 import { buildNextSession } from '../../domain/session';
 import { PHASE_NAMES, PHASE_ROTATION, TEMPLATES } from '../../domain/templates';
+import { phaseStart } from '../../domain/suggestions';
 import type { Phase, Profile } from '../../domain/types';
 import { InfoButton } from '../ExerciseInfo';
 import { CloseIcon, ChevronDown, PencilIcon, UpIcon } from '../icons';
@@ -66,7 +67,7 @@ export function Plan() {
   const { data, actions } = useApp();
   const [editing, setEditing] = useState(false);
   const plan = data.plan!;
-  const pct = Math.min(95, Math.round(((Date.now() - plan.phaseStartedAt) / (PHASE_WEEKS[plan.phase] * 7 * 86_400_000)) * 100));
+  const pct = Math.min(95, Math.round(((Date.now() - (phaseStart(plan, data.sessions) ?? Date.now())) / (PHASE_WEEKS[plan.phase] * 7 * 86_400_000)) * 100));
   const [open, setOpen] = useState<Phase | null>(null);
   const queue = plan.queue.map((id) => TEMPLATES[id]).filter(Boolean);
   // each upcoming workout as it would be planned now, with today's targets

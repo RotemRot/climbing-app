@@ -57,7 +57,7 @@ test('the pencil opens the workout paused, to edit before starting', async () =>
 });
 
 test('suggestion banner accept switches phase', async () => {
-  await renderApp(seed({}, { phaseStartedAt: Date.now() - 43 * DAY }));
+  await renderApp(seed({ sessions: [past(43)] }, { phaseStartedAt: Date.now() - 43 * DAY, lastDeloadAt: Date.now() - 5 * DAY }));
   expect(await screen.findByText('עוברים לשלב 2?')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'כן, עוברים' }));
   expect((await loadAll()).plan!.phase).toBe(2);
@@ -97,4 +97,14 @@ test('a session with no usable exercises cannot be started', async () => {
   await renderApp(seed({ profile: { ...DATA.profile!, equipment: [] } }, { removed }));
   expect(await screen.findByText(/אין תרגילים שמתאימים לציוד/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /התחל אימון/ })).toBeDisabled();
+});
+
+test('the week counts from the first workout, not from when the plan was made', async () => {
+  await renderApp(seed({}, { phaseStartedAt: Date.now() - 10 * DAY }));
+  expect(await findFullText('שבוע 1 מתוך כ-4')).not.toHaveLength(0);
+});
+
+test('after the first workout the week advances with the calendar', async () => {
+  await renderApp(seed({ sessions: [past(8)] }, { phaseStartedAt: Date.now() - 20 * DAY }));
+  expect(await findFullText('שבוע 2 מתוך כ-4')).not.toHaveLength(0);
 });

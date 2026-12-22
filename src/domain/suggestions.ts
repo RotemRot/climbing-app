@@ -4,8 +4,12 @@ import type { PlanState, SessionLog, Suggestion } from './types';
 
 const DAY = 86_400_000;
 
+/** The phase clock starts at its first workout, not when the plan was made: weeks without training don't count. */
+export const phaseStart = (state: PlanState, history: SessionLog[]): number | null =>
+  history.find((s) => s.phase === state.phase && s.endedAt >= state.phaseStartedAt)?.startedAt ?? null;
+
 function phaseSuggestion(state: PlanState, history: SessionLog[], now: number): Suggestion | null {
-  const daysIn = (now - state.phaseStartedAt) / DAY;
+  const daysIn = (now - (phaseStart(state, history) ?? now)) / DAY;
   const inPhase = history.filter((s) => s.phase === state.phase && s.endedAt >= state.phaseStartedAt);
   if (state.phase === 1) {
     if (daysIn >= 42) return { type: 'phase', to: 2, reason: 'עברו 6 שבועות בשלב 1' };
