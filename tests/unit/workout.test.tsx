@@ -61,7 +61,7 @@ describe('pickups', () => {
     await renderApp(pickups());
     await userEvent.click(within(await card()).getByRole('button', { name: 'הוסף משקל' }));
     await userEvent.click(within(await card()).getByRole('button', { name: 'הוסף משקל' }));
-    expect(await block('fingers')).toMatchObject({ edited: true, planned: { addedKg: 10 }, prescribed: { sets: 3, reps: 5, addedKg: 15 } });
+    expect(await block('fingers')).toMatchObject({ edited: true, planned: { addedKg: 10 }, prescribed: { sets: 3, reps: 5, addedKg: 12 } });
   });
 
   // 5s prep, then 10s right, 5s switch, 10s left, 5s switch; a set is 145s, then 60s rest

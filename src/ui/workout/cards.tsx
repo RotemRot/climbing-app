@@ -97,7 +97,7 @@ export function HangBody({ block }: { block: SessionBlock }) {
     <div className="col" style={{ gap: 10 }}>
       <div className="wrap">
         {target.kind === 'hang' && <span className="pill"><NumText text={`אחיזה ${target.edgeMm} מ״מ`} /></span>}
-        <span className="pill">חצי כיווץ</span>
+        <span className="pill">{hold ? 'צביטה' : 'חצי כיווץ'}</span>
         {target.kind === 'hang' && <span className="pill"><NumText text={target.assist !== null ? ASSIST_NAMES[target.assist] : target.addedKg ? `+${target.addedKg} ק״ג` : 'משקל גוף'} /></span>}
         <span className="pill"><NumText text={`${p.hangS} ש׳ ${hold ? 'לכל יד' : 'תלייה'} · ${p.restS} ש׳ ${hold ? 'החלפה' : 'מנוחה'} × ${target.reps}${p.sets > 1 ? ` · ${p.sets} סטים` : ''}`} /></span>
       </div>
