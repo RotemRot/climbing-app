@@ -19,6 +19,8 @@ const NOTE: Record<Readiness, string> = {
   ok: 'האימון כמתוכנן.',
   fresh: 'נוסף בלוק בונוס: 2 בעיות פרויקט בדרגה מעל.',
 };
+// the engine skips the bonus when it would pass the session maximum, in a deload week or with pain
+const NO_BONUS = 'לא נוסף בלוק בונוס: אין מקום לעוד 10 דקות בלי לעבור את אורך האימון המקסימלי, או שזה שבוע הורדת עומס או שיש כאב.';
 export const AREA_NAMES: Record<BodyArea, string> = { fingers: 'אצבעות', shoulder: 'כתף', elbow: 'מרפק', wrist: 'שורש כף היד' };
 export const PHASE_WEEKS = { 1: 4, 2: 6, 3: 4 } as const;
 const WEEK = 7 * 86_400_000;
@@ -136,7 +138,7 @@ function TodayAt({ now }: { now: number }) {
           ))}
         </div>
         {suggested.reason && readiness === suggested.readiness && <span className="small" style={{ color: 'var(--teal)' }}>{suggested.reason}</span>}
-        <span className="muted small">{NOTE[readiness]}</span>
+        <span className="muted small">{readiness === 'fresh' && !session.blocks.some((b) => b.bonus) ? NO_BONUS : NOTE[readiness]}</span>
       </div>
 
       <div className="row">

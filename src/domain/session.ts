@@ -162,10 +162,12 @@ export function buildNextSession(state: PlanState, profile: Profile, history: Se
   }
 
   const main = blocks.find((b) => b.slot === 'main');
-  if (readiness === 'fresh' && !deload && main && blockedAreas(state, profile).length === 0 && total(blocks) + 15 <= profile.sessionMinutes[1]) {
+  // the bonus takes what is left up to the session maximum: 15 minutes, or at least 10
+  const room = Math.min(15, profile.sessionMinutes[1] - total(blocks));
+  if (readiness === 'fresh' && !deload && main && blockedAreas(state, profile).length === 0 && room >= 10) {
     const p = main.prescribed;
-    const prescribed: Params = p.kind === 'problems' ? { ...p, count: 2, ...band(shiftUp(p.gradeLow, p.gradeHigh)) } : p.kind === 'timed' ? { kind: 'timed', minutes: 15 } : p;
-    blocks.push({ slot: 'bonus', exerciseId: main.exerciseId, minutes: 15, prescribed, bonus: true });
+    const prescribed: Params = p.kind === 'problems' ? { ...p, count: 2, ...band(shiftUp(p.gradeLow, p.gradeHigh)) } : p.kind === 'timed' ? { kind: 'timed', minutes: room } : p;
+    blocks.push({ slot: 'bonus', exerciseId: main.exerciseId, minutes: room, prescribed, bonus: true });
   }
 
   return {

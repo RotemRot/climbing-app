@@ -40,6 +40,21 @@ test('fresh adds the bonus block live', async () => {
   expect(within(card()).getByText(/בונוס/)).toBeInTheDocument();
 });
 
+test('fresh fits a shorter bonus into an 80-minute workout', async () => {
+  await renderApp(seed({}, { queue: ['P1C'] }));
+  await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
+  expect(card().textContent).toContain('90 דק׳');
+  expect(within(card()).getByText(/בונוס:/)).toBeInTheDocument();
+});
+
+test('fresh says so when there is no room for the bonus', async () => {
+  await renderApp(seed({}, { queue: ['P1B'] }));
+  await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
+  expect(card().textContent).toContain('85 דק׳');
+  expect(within(card()).queryByText(/בונוס:/)).toBeNull();
+  expect(screen.getByText(/לא נוסף בלוק בונוס/)).toBeInTheDocument();
+});
+
 test('start creates an active session with startedAt', async () => {
   await renderApp(seed());
   await userEvent.click(await screen.findByRole('button', { name: 'התחל אימון' }));
