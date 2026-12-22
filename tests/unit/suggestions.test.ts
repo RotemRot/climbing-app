@@ -18,10 +18,13 @@ const ready: Partial<PlanState> = {
   exercises: { volume_boulders: { params: vol(4), initial: vol(3), streak: null }, min_hang: { params: hang(4), initial: hang(1), streak: null } },
 };
 const recent = [s(10), s(7), s(4), s(1)];
+// the phase clock starts at the first workout of the phase
+const since = (days: number) => [s(days), ...recent];
+const noDeload: Partial<PlanState> = { lastDeloadAt: NOW - 5 * DAY };
 
 describe('phase 1 → 2', () => {
   test('suggested when every condition holds', () => {
-    expect(evaluateSuggestion(st(22, ready), recent, NOW)).toEqual({ type: 'phase', to: 2, reason: 'עמדת בכל התנאים למעבר לשלב 2' });
+    expect(evaluateSuggestion(st(22, ready), since(22), NOW)).toEqual({ type: 'phase', to: 2, reason: 'עמדת בכל התנאים למעבר לשלב 2' });
   });
   test('not before 3 weeks', () => expect(evaluateSuggestion(st(20, ready), recent, NOW)).toBeNull());
   test('not while min hang is below level 4', () => {
@@ -35,14 +38,18 @@ describe('phase 1 → 2', () => {
     expect(evaluateSuggestion(st(22, { ...ready, pain: { areas: ['elbow'], sessionsLeft: 1, askAgain: false } }), recent, NOW)).toBeNull();
   });
   test('suggested anyway after 6 weeks', () => {
-    expect(evaluateSuggestion(st(42), recent, NOW)).toEqual({ type: 'phase', to: 2, reason: 'עברו 6 שבועות בשלב 1' });
+    expect(evaluateSuggestion(st(42, noDeload), since(42), NOW)).toEqual({ type: 'phase', to: 2, reason: 'עברו 6 שבועות בשלב 1' });
+  });
+  test('weeks without any workout do not count', () => {
+    expect(evaluateSuggestion(st(60), [], NOW)).toBeNull();
+    expect(evaluateSuggestion(st(60, ready), [s(3), s(2), s(1)], NOW)).toBeNull();
   });
 });
 
 describe('phase 2 → 3 and back', () => {
   const limit: Params = { kind: 'problems', count: 4, gradeLow: 5, gradeHigh: 6, attempts: 5 };
   const p2 = (daysAgo: number, p: Params) => s(daysAgo, { phase: 2, templateId: 'P2A', blocks: [{ slot: 'main', exerciseId: 'moon_project', minutes: 35, prescribed: p, rating: 'hard' }] });
-  test('after 6 weeks', () => expect(evaluateSuggestion(st(42, { phase: 2 }), [], NOW)).toMatchObject({ type: 'phase', to: 3 }));
+  test('after 6 weeks', () => expect(evaluateSuggestion(st(42, { phase: 2, ...noDeload }), [p2(42, limit)], NOW)).toMatchObject({ type: 'phase', to: 3 }));
   test('after 3 limit sessions without progress', () => {
     expect(evaluateSuggestion(st(20, { phase: 2 }), [p2(5, limit), p2(3, limit), p2(1, limit)], NOW)).toEqual({ type: 'phase', to: 3, reason: 'אין התקדמות בלימיט ב-3 אימונים' });
   });
@@ -50,8 +57,8 @@ describe('phase 2 → 3 and back', () => {
     expect(evaluateSuggestion(st(20, { phase: 2 }), [p2(5, limit), p2(3, { ...limit, count: 6 }), p2(1, { ...limit, count: 6 })], NOW)).toBeNull();
   });
   test('phase 3 returns to 2 after 4 weeks', () => {
-    expect(evaluateSuggestion(st(28, { phase: 3 }), [], NOW)).toEqual({ type: 'phase', to: 2, reason: 'עברו 4 שבועות בשלב 3' });
-    expect(evaluateSuggestion(st(27, { phase: 3 }), [], NOW)).toBeNull();
+    expect(evaluateSuggestion(st(28, { phase: 3, ...noDeload }), [s(28, { phase: 3 })], NOW)).toEqual({ type: 'phase', to: 2, reason: 'עברו 4 שבועות בשלב 3' });
+    expect(evaluateSuggestion(st(28, { phase: 3, ...noDeload }), [s(27, { phase: 3 })], NOW)).toBeNull();
   });
 });
 
@@ -78,8 +85,8 @@ test('accepting a phase resets the queue and keeps exercise params', () => {
 
 test('dismiss hides suggestions for 7 days', () => {
   const d = dismissSuggestion(st(42), NOW);
-  expect(evaluateSuggestion(d, recent, NOW + 6 * DAY)).toBeNull();
-  expect(evaluateSuggestion(d, recent, NOW + 7 * DAY)).not.toBeNull();
+  expect(evaluateSuggestion(d, since(42), NOW + 6 * DAY)).toBeNull();
+  expect(evaluateSuggestion(d, since(42), NOW + 7 * DAY)).not.toBeNull();
 });
 
 test('empty history never suggests a deload', () => expect(evaluateSuggestion(st(5), [], NOW)).toBeNull());

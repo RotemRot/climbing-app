@@ -3,7 +3,7 @@ import { useApp } from '../../app/store';
 import { exerciseById } from '../../domain/exercises';
 import { paramSummary } from '../../domain/format';
 import { buildNextSession, daysBetween, suggestReadiness } from '../../domain/session';
-import { evaluateSuggestion } from '../../domain/suggestions';
+import { evaluateSuggestion, phaseStart } from '../../domain/suggestions';
 import { PHASE_NAMES } from '../../domain/templates';
 import type { BodyArea, Readiness } from '../../domain/types';
 import { InfoButton } from '../ExerciseInfo';
@@ -45,7 +45,7 @@ function TodayAt({ now }: { now: number }) {
   const suggestion = evaluateSuggestion(plan, data.sessions, now);
   const empty = session.blocks.length === 0;
   const last = data.sessions.at(-1);
-  const week = Math.floor((now - plan.phaseStartedAt) / WEEK) + 1;
+  const week = Math.floor((now - (phaseStart(plan, data.sessions) ?? now)) / WEEK) + 1;
   const weeks = PHASE_WEEKS[plan.phase];
   const deload = plan.deloadUntil !== null && now < plan.deloadUntil;
   const date = new Intl.DateTimeFormat('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }).format(now);
