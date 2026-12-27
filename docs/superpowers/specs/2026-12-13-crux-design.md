@@ -184,15 +184,15 @@
 
 | תבנית | בלוקים (slot: מטרה, זמן) |
 |---|---|
-| P1A נפח וטכניקה (75 דק׳) | warmup: חימום 15 · main: volume_technique 30 · fingers: finger_strength (תלייה מינימלית) 10 · accessory: core+antagonist 20 |
-| P1B תנועה ודינמיות (70 דק׳) | warmup 15 · main: volume_technique (דינמי) 25 · pull: pull_strength 15 · accessory: mobility 15 |
-| P1C מעגלים קלים (60 דק׳) | warmup 15 · main: power_endurance (קל) 25 · accessory: core 20 |
-| P2A לימיט (85 דק׳) | warmup 20 · main: limit_power 35 · fingers: finger_strength (מקסימלי) 15 · accessory: antagonist 15 |
-| P2B פאוור (80 דק׳) | warmup 20 · main: limit_power (דינמי) 30 · pull: pull_strength 15 · accessory: core 15 |
-| P2C נפח (75 דק׳) | warmup 15 · main: volume_technique (V4–5) 35 · accessory: antagonist+core 25 |
-| P3A 4x4 (80 דק׳) | warmup 20 · main: power_endurance 35 · accessory: core 25 |
-| P3B ARC (75 דק׳) | warmup 10 · main: aerobic_endurance 40 · technique: volume_technique 25 |
-| P3C שימור (80 דק׳) | warmup 20 · main: limit_power 30 · fingers: finger_strength 15 · accessory: antagonist 15 |
+| P1A נפח וטכניקה (85 דק׳) | warmup: warmup (חימום ותנועה) 15 · main: volume_technique (בולדרים בנפח) 30 · fingers: finger_strength (תלייה מינימלית) 10 · push: antagonist (כפיפות שורש הפוכות) 10 · legs: general_strength (סקוואט גביע) 10 · core: core (ליבה) 10 |
+| P1B תנועה ודינמיות (85 דק׳) | warmup: warmup (חימום ותנועה) 15 · main: volume_technique (בולדרים דינמיים) 25 · pull: pull_strength (מתח) 15 · push: antagonist (שכיבות סמיכה) 10 · legs: general_strength (דדליפט רומני) 10 · core: core (ליבה) 10 |
+| P1C מעגלים קלים (90 דק׳) | warmup: warmup (חימום ותנועה) 15 · main: power_endurance (מעגלים קלים) 25 · pull: pull_strength (חתירה בטבעות) 10 · fingers: finger_strength (פיק-אפ) 10 · push: antagonist (לחיצת כתפיים) 10 · legs: general_strength (סקוואט בולגרי) 10 · core: core (ליבה) 10 |
+| P2A לימיט (90 דק׳) | warmup: warmup (חימום ותנועה) 15 · main: limit_power (פרויקט במונבורד) 30 · fingers: finger_strength (תלייה מקסימלית) 15 · push: antagonist (שכיבות סמיכה) 10 · legs: general_strength (סקוואט גביע) 10 · core: core (ליבה) 10 |
+| P2B פאוור (80 דק׳) | warmup: warmup (חימום ותנועה) 15 · main: limit_power (פאוור דינמי) 30 · pull: pull_strength (מתח עם משקל) 15 · legs: general_strength (סווינג) 10 · core: core (ליבה) 10 |
+| P2C נפח (90 דק׳) | warmup: warmup (חימום ותנועה) 15 · main: volume_technique (בולדרים בנפח) 35 · pull: pull_strength (נעילות (Lock-off)) 10 · push: antagonist (מקבילים) 10 · legs: general_strength (דדליפט רומני) 10 · core: core (ליבה) 10 |
+| P3A 4x4 (90 דק׳) | warmup: warmup (חימום ותנועה) 15 · main: power_endurance (4x4) 35 · pull: pull_strength (חתירה בטבעות) 10 · push: antagonist (שכיבות סמיכה בטבעות) 10 · legs: general_strength (סקוואט בולגרי) 10 · core: core (ליבה) 10 |
+| P3B ARC וטכניקה (90 דק׳) | warmup: warmup (חימום ותנועה) 10 · main: aerobic_endurance (ARC) 40 · technique: volume_technique (רגליים שקטות) 20 · legs: general_strength (התקדמות לפיסטול) 10 · core: core (ליבה) 10 |
+| P3C שימור כוח (90 דק׳) | warmup: warmup (חימום ותנועה) 15 · main: limit_power (לימיט בולדרים) 30 · fingers: finger_strength (תלייה מקסימלית) 15 · push: antagonist (מקבילים) 10 · legs: general_strength (גשר ירכיים) 10 · core: core (ליבה) 10 |
 
 - **בחירת האימון הבא:** בדרך כלל לפי הסבב. אם עברו פחות מ-24 שעות מהאימון הקודם והוא היה `fingerLoad: high`, מדלגים לאימון הבא בתור שהוא `low`.
 - **הפרמטרים ההתחלתיים** מחושבים מהפרופיל:

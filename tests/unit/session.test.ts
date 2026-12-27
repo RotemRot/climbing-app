@@ -24,7 +24,7 @@ test('initial plan state starts phase 1 with the A-B-C queue', () => {
 
 test('first session is P1A with volume V3–4 ×10 and min_hang assist 1', () => {
   const s = buildNextSession(plan(), PROFILE, [], 'ok', NOW);
-  expect(s).toMatchObject({ templateId: 'P1A', name: 'נפח וטכניקה', minutes: 75, readiness: 'ok' });
+  expect(s).toMatchObject({ templateId: 'P1A', name: 'נפח וטכניקה', minutes: 85, readiness: 'ok' });
   expect(block(s, 'main')).toMatchObject({ exerciseId: 'volume_boulders', prescribed: { count: 10, gradeLow: 3, gradeHigh: 4 } });
   expect(block(s, 'fingers')).toMatchObject({ exerciseId: 'min_hang', prescribed: { assist: 1 } });
 });
@@ -72,9 +72,9 @@ describe('readiness', () => {
   });
 
   test('fresh adds a bonus block one band above the main band', () => {
-    const s = buildNextSession(plan(), PROFILE, [], 'fresh', NOW);
+    const s = buildNextSession(plan(), { ...PROFILE, sessionMinutes: [60, 105] }, [], 'fresh', NOW);
     expect(block(s, 'bonus')).toMatchObject({ exerciseId: 'volume_boulders', bonus: true, minutes: 15, prescribed: { count: 2, gradeLow: 4, gradeHigh: 5 } });
-    expect(s.minutes).toBe(90);
+    expect(s.minutes).toBe(100);
   });
 
   test('more reps: strength and the main climb only, same minutes, no bonus', () => {
@@ -167,7 +167,7 @@ describe('deload', () => {
   test('deload scales volume to 60% and removes limit', () => {
     const s = buildNextSession(plan({ deloadUntil: NOW + DAY }), PROFILE, [], 'ok', NOW);
     expect(block(s, 'main')!.prescribed).toMatchObject({ count: 6 });
-    expect(s.minutes).toBe(45);
+    expect(s.minutes).toBe(51);
     const p2 = buildNextSession({ ...phase2(), deloadUntil: NOW + DAY }, PROFILE, [], 'ok', NOW);
     expect(p2.blocks.some((b) => exerciseById(b.exerciseId)!.goal === 'limit_power')).toBe(false);
   });

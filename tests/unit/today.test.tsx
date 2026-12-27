@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { expect, test, vi } from 'vitest';
 import type { AppData, SessionLog } from '../../src/domain/types';
 import { loadAll } from '../../src/storage/db';
-import { DATA, PLAN } from '../fixtures/data';
+import { DATA, PLAN, PROFILE } from '../fixtures/data';
 import { findFullText, renderApp } from './helpers';
 
 const DAY = 86_400_000;
@@ -22,7 +22,7 @@ test('normal day shows the queued session with its blocks', async () => {
   expect(await findFullText('עברו 2 ימים מהאימון האחרון')).not.toHaveLength(0);
   expect(within(card()).getByRole('heading', { name: 'נפח וטכניקה' })).toBeInTheDocument();
   expect(within(card()).getByText(/בולדרים בנפח/)).toBeInTheDocument();
-  expect(card().textContent).toContain('75 דק׳');
+  expect(card().textContent).toContain('85 דק׳');
   expect(screen.getByRole('button', { name: 'רגיל' })).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -34,16 +34,16 @@ test('tired is suggested after a week off and shortens the session', async () =>
 });
 
 test('fresh adds the bonus block live', async () => {
-  await renderApp(seed());
+  await renderApp(seed({ profile: { ...PROFILE, sessionMinutes: [60, 105] } }));
   await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
-  expect(card().textContent).toContain('90 דק׳');
+  expect(card().textContent).toContain('100 דק׳');
   expect(within(card()).getByText(/בונוס/)).toBeInTheDocument();
 });
 
-test('fresh fits a shorter bonus into an 80-minute workout', async () => {
-  await renderApp(seed({}, { queue: ['P1C'] }));
+test('fresh fits a shorter bonus into the 10 minutes left', async () => {
+  await renderApp(seed({ profile: { ...PROFILE, sessionMinutes: [60, 100] } }, { queue: ['P1C'] }));
   await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
-  expect(card().textContent).toContain('90 דק׳');
+  expect(card().textContent).toContain('100 דק׳');
   expect(within(card()).getByText(/בונוס:/)).toBeInTheDocument();
 });
 
@@ -58,10 +58,10 @@ test('fresh adds reps instead when there is no room for the bonus', async () => 
 });
 
 test('fresh can add reps instead of a bonus block, and go back', async () => {
-  await renderApp(seed());
+  await renderApp(seed({ profile: { ...PROFILE, sessionMinutes: [60, 105] } }));
   await userEvent.click(await screen.findByRole('button', { name: 'מלא אנרגיה' }));
   await userEvent.click(screen.getByRole('button', { name: 'יותר חזרות' }));
-  expect(card().textContent).toContain('75 דק׳');
+  expect(card().textContent).toContain('85 דק׳');
   expect(card().textContent).toContain('12 בעיות');
   expect(card().textContent).toContain('3×9');
   expect(within(card()).queryByText(/בונוס:/)).toBeNull();
@@ -93,7 +93,7 @@ test('the pencil opens the workout paused, to edit before starting', async () =>
 });
 
 test('suggestion banner accept switches phase', async () => {
-  await renderApp(seed({ sessions: [past(43)] }, { phaseStartedAt: Date.now() - 43 * DAY, lastDeloadAt: Date.now() - 5 * DAY }));
+  await renderApp(seed({ sessions: [past(43)] }, { phaseStartedAt: Date.now() - 44 * DAY, lastDeloadAt: Date.now() - 5 * DAY }));
   expect(await screen.findByText('עוברים לשלב 2?')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'כן, עוברים' }));
   expect((await loadAll()).plan!.phase).toBe(2);
