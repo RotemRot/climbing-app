@@ -36,7 +36,12 @@ test('template minutes match the spec', () => {
   const sums = Object.fromEntries(
     Object.values(TEMPLATES).map((t) => [t.id, t.blocks.reduce((s, b) => s + b.minutes, 0)]),
   );
-  expect(sums).toEqual({ P1A: 75, P1B: 85, P1C: 80, P2A: 90, P2B: 80, P2C: 90, P3A: 80, P3B: 90, P3C: 90 });
+  expect(sums).toEqual({ P1A: 85, P1B: 85, P1C: 90, P2A: 90, P2B: 80, P2C: 90, P3A: 90, P3B: 90, P3C: 90 });
+});
+
+test('antagonists: every phase 1 workout, two of three in phases 2 and 3', () => {
+  const count = (phase: number) => Object.values(TEMPLATES).filter((t) => t.phase === phase && t.blocks.some((b) => b.goal === 'antagonist')).length;
+  expect([1, 2, 3].map(count)).toEqual([3, 2, 2]);
 });
 
 test('phase rotation is A, B, C', () => {
