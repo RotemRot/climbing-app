@@ -4,7 +4,7 @@ import type { ExerciseState, HangParams, Params, ProblemsParams } from '../../sr
 
 const vol = (count: number, gradeLow: number, gradeHigh: number): ProblemsParams => ({ kind: 'problems', count, gradeLow, gradeHigh });
 const VOL0 = vol(10, 3, 4);
-const ctx = (initial: Params, phase: 1 | 2 | 3 = 2) => ({ phase, bodyWeightKg: 70, initial });
+const ctx = (initial: Params, phase: 1 | 2 | 3 = 2) => ({ phase, bodyWeightKg: 70, usualGrade: 5, initial });
 
 describe('problems', () => {
   test('up adds 2 problems', () => expect(step(VOL0, 'up', ctx(VOL0))).toEqual(vol(12, 3, 4)));
@@ -17,6 +17,11 @@ describe('problems', () => {
   test('phase 1 caps volume at the V4–5 band', () => {
     expect(step(vol(15, 4, 5), 'up', ctx(VOL0, 1))).toEqual(vol(15, 4, 5));
     expect(step(vol(15, 3, 4), 'up', ctx(VOL0, 1))).toEqual(vol(10, 4, 5));
+  });
+  test('phase 1 lets volume reach a usual grade above V5, and no further', () => {
+    const u6 = { ...ctx(VOL0, 1), usualGrade: 6 };
+    expect(step(vol(15, 4, 5), 'up', u6)).toEqual(vol(10, 5, 6));
+    expect(step(vol(15, 5, 6), 'up', u6)).toEqual(vol(15, 5, 6));
   });
   test('limit caps at initial + 2 problems then shifts grade', () => {
     const L0: ProblemsParams = { kind: 'problems', count: 4, gradeLow: 5, gradeHigh: 6, attempts: 5 };
@@ -72,7 +77,7 @@ describe('timed', () => {
 
 describe('rate', () => {
   const es = (streak: ExerciseState['streak'] = null, params: Params = VOL0): ExerciseState => ({ params, initial: VOL0, streak });
-  const c = { phase: 2 as const, bodyWeightKg: 70 };
+  const c = { phase: 2 as const, bodyWeightKg: 70, usualGrade: 5 };
   test('easy steps up', () => expect(rate(es(), 'easy', c)).toEqual({ state: es(null, vol(12, 3, 4)), dir: 'up' }));
   test('one right holds and starts a streak', () =>
     expect(rate(es(), 'right', c)).toEqual({ state: es({ rating: 'right', count: 1 }), dir: 'same' }));

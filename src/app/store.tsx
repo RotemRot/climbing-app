@@ -178,7 +178,7 @@ function useAppState() {
           return scope === 'always' && from ? { ...next, plan: swapExercise(next.plan!, from, toId, 'always') } : next;
         });
       },
-      skip: (slot: string) => updateBlock(slot, (b) => ({ ...b, skipped: true })),
+      skip: (slot: string) => updateBlock(slot, (b) => ({ ...b, skipped: true, rating: undefined })),
       removeForever(slot: string) {
         void commit((d) => {
           const b = d.active?.plan.blocks.find((x) => x.slot === slot);

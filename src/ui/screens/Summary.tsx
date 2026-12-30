@@ -40,7 +40,7 @@ export function Summary() {
   const a = data.active!;
   const preview = useMemo(() => finishPreview(data, { rpe: rpe ?? 6, pain, notesText }, now), [data, rpe, pain, notesText, now]);
   const minutes = Math.round(elapsedMs(a.startedAt, a.pauses, now) / 60_000);
-  const problems = a.plan.blocks.reduce((n, b) => n + (b.prescribed.kind === 'problems' ? b.done ?? 0 : 0), 0);
+  const problems = a.plan.blocks.reduce((n, b) => n + (b.prescribed.kind === 'problems' && !b.skipped ? b.done ?? 0 : 0), 0);
   const blocks = a.plan.blocks.filter((b) => !b.skipped).length;
   const plan = data.plan!;
   const weeksLeft = Math.max(0, Math.ceil(PHASE_WEEKS[plan.phase] - (now - (phaseStart(plan, data.sessions) ?? a.startedAt)) / (7 * 86_400_000)));

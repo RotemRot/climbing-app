@@ -2,15 +2,16 @@ import { shiftDown, shiftUp } from './grades';
 import type { AssistLevel, Edge, ExerciseState, HangParams, Params, Phase, ProblemsParams, Rating, StrengthParams } from './types';
 
 export type StepDir = 'up' | 'small' | 'down';
-export interface StepCtx { phase: Phase; bodyWeightKg: number; initial: Params }
+export interface StepCtx { phase: Phase; bodyWeightKg: number; usualGrade: number; initial: Params }
 
 const EDGES: Edge[] = [25, 20, 18, 15];
-const PHASE1_MAX_GRADE = 5;
+/** Phase 1 volume stops at V5, or at the user's usual grade when that is higher. */
+const phase1Cap = (usualGrade: number) => Math.max(5, usualGrade);
 
 /** Volume sets cap at 15; small sets (limit) at +2; 4x4 progresses by grade only. */
 const problemCap = (i: ProblemsParams) => (i.rounds ? i.count : i.count >= 10 ? 15 : i.count + 2);
 
-function stepProblems(p: ProblemsParams, dir: StepDir, phase: Phase, i: ProblemsParams): ProblemsParams {
+function stepProblems(p: ProblemsParams, dir: StepDir, { phase, usualGrade }: StepCtx, i: ProblemsParams): ProblemsParams {
   const cap = problemCap(i);
   if (dir === 'down') {
     if (p.count > i.count) return { ...p, count: Math.max(i.count, p.count - 2) };
@@ -20,7 +21,7 @@ function stepProblems(p: ProblemsParams, dir: StepDir, phase: Phase, i: Problems
   }
   if (p.count < cap) return { ...p, count: Math.min(cap, p.count + (dir === 'small' ? 1 : 2)) };
   const [gradeLow, gradeHigh] = shiftUp(p.gradeLow, p.gradeHigh);
-  if (phase === 1 && gradeHigh > PHASE1_MAX_GRADE) return p;
+  if (phase === 1 && gradeHigh > phase1Cap(usualGrade)) return p;
   return { ...p, count: i.count, gradeLow, gradeHigh };
 }
 
@@ -54,7 +55,7 @@ function stepStrength(p: StrengthParams, dir: StepDir, i: StrengthParams): Stren
 export function step(p: Params, dir: StepDir, ctx: StepCtx): Params {
   const i = ctx.initial;
   switch (p.kind) {
-    case 'problems': return stepProblems(p, dir, ctx.phase, i as ProblemsParams);
+    case 'problems': return stepProblems(p, dir, ctx, i as ProblemsParams);
     case 'hang': return stepHang(p, dir, ctx.bodyWeightKg, i as HangParams);
     case 'strength': return stepStrength(p, dir, i as StrengthParams);
     case 'timed': {
@@ -71,7 +72,7 @@ const same = (a: Params, b: Params) => JSON.stringify(a) === JSON.stringify(b);
 export function rate(
   es: ExerciseState,
   rating: Rating,
-  ctx: { phase: Phase; bodyWeightKg: number },
+  ctx: Omit<StepCtx, 'initial'>,
 ): { state: ExerciseState; dir: 'up' | 'same' | 'down' } {
   const sctx = { ...ctx, initial: es.initial };
   const prev = es.streak?.rating === rating ? es.streak.count : 0;
