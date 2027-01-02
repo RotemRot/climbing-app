@@ -44,6 +44,7 @@ function OpenCard({ block, next }: { block: SessionBlock; next?: SessionBlock })
   const color = GOAL_COLORS[ex.goal];
   const Body = { problems: ProblemsBody, hang: HangBody, strength: ex.hold ? HangBody : StrengthBody, timed: TimedBody }[block.prescribed.kind];
   const nextName = next && exerciseById(next.exerciseId)?.name;
+  const goNext = () => next && actions.updateActive((a) => ({ ...a, openSlot: next.slot }));
   return (
     <section aria-labelledby={`card-${block.slot}`} className="col" style={{ background: 'var(--card)', border: `1.5px solid ${color}`, borderRadius: 20, padding: 14, gap: 12 }}>
       <div className="row" style={{ alignItems: 'flex-start' }}>
@@ -60,11 +61,19 @@ function OpenCard({ block, next }: { block: SessionBlock; next?: SessionBlock })
       <Body block={block} />
       <RatingRow block={block} />
       {next ? (
-        <button type="button" className="btn" style={{ minHeight: 48, background: 'var(--text)', color: '#121417', fontWeight: 800 }} onClick={() => actions.updateActive((a) => ({ ...a, openSlot: next.slot }))}>
+        <button type="button" className="btn" style={{ minHeight: 48, background: 'var(--text)', color: '#121417', fontWeight: 800 }} onClick={goNext}>
           סיים ועבור ל{nextName}
         </button>
       ) : (
         <button type="button" className="btn" style={{ minHeight: 48, background: 'var(--text)', color: '#121417', fontWeight: 800 }} onClick={() => actions.open('summary')}>לסיכום האימון</button>
+      )}
+      {block.skipped ? (
+        <div className="row between">
+          <span className="small muted">סימנת שלא ביצעת את התרגיל</span>
+          <button type="button" className="btn" onClick={() => actions.updateBlock(block.slot, (b) => ({ ...b, skipped: false }))}>בטל</button>
+        </div>
+      ) : (
+        <button type="button" className="btn ghost" onClick={() => { void actions.skip(block.slot); goNext(); }}>לא ביצעתי את התרגיל</button>
       )}
     </section>
   );
@@ -82,7 +91,7 @@ function ClosedRow({ block }: { block: SessionBlock }) {
         <span style={{ fontSize: 15 }}>{block.bonus ? 'בונוס: ' : ''}{ex.name}</span>
         <span className="muted" style={{ fontSize: 12 }}><NumText text={`${blockLine(block)}${block.done && block.prescribed.kind === 'problems' ? ` · ${block.done}/${block.prescribed.count}` : ''}`} /></span>
       </span>
-      {block.skipped && <span className="small muted">דילגת</span>}
+      {block.skipped && <span className="small muted">לא בוצע</span>}
       {block.rating && <span style={{ fontSize: 12, fontWeight: 700, background: RATING_COLORS[block.rating], color: '#121417', padding: '3px 9px', borderRadius: 999 }}>{RATING_LABELS[block.rating]}</span>}
     </button>
   );
@@ -125,21 +134,23 @@ export function Workout() {
   const paused = a.pauses.length > 0 && a.pauses.at(-1)!.to === undefined;
   return (
     <main className="overlay" style={{ paddingBottom: 'calc(96px + env(safe-area-inset-bottom))' }}>
-      <div className="row" style={{ padding: '14px 16px 0' }}>
-        <button type="button" className="icon-btn" style={{ background: 'var(--card)' }} aria-label="מזער את האימון" onClick={actions.minimize}><ChevronDown size={20} /></button>
-        <div className="col grow" style={{ gap: 0 }}>
-          <span className="small muted"><NumText text={`שלב ${data.plan!.phase}`} /></span>
-          <span style={{ fontSize: 18, fontWeight: 800 }}><NumText text={a.plan.name} /></span>
+      <div style={{ position: 'sticky', top: 0, zIndex: 1, background: 'var(--bg)', paddingBottom: 8 }}>
+        <div className="row" style={{ padding: 'calc(14px + env(safe-area-inset-top)) 16px 0' }}>
+          <button type="button" className="icon-btn" style={{ background: 'var(--card)' }} aria-label="מזער את האימון" onClick={actions.minimize}><ChevronDown size={20} /></button>
+          <div className="col grow" style={{ gap: 0 }}>
+            <span className="small muted"><NumText text={`שלב ${data.plan!.phase}`} /></span>
+            <span style={{ fontSize: 18, fontWeight: 800 }}><NumText text={a.plan.name} /></span>
+          </div>
+          <Clock />
         </div>
-        <Clock />
+        <div dir="ltr" style={{ padding: '10px 16px 0', display: 'grid', gridTemplateColumns: `repeat(${blocks.length}, minmax(0, 1fr))`, gap: 4 }}>
+          {[...blocks].reverse().map((b) => (
+            <div key={b.slot} style={{ height: 4, borderRadius: 2, background: isDone(b) ? 'var(--teal)' : b.slot === a.openSlot ? 'var(--accent)' : 'var(--border)' }} />
+          ))}
+        </div>
       </div>
-      <div dir="ltr" style={{ padding: '10px 16px 0', display: 'grid', gridTemplateColumns: `repeat(${blocks.length}, minmax(0, 1fr))`, gap: 4 }}>
-        {[...blocks].reverse().map((b) => (
-          <div key={b.slot} style={{ height: 4, borderRadius: 2, background: isDone(b) ? 'var(--teal)' : b.slot === a.openSlot ? 'var(--accent)' : 'var(--border)' }} />
-        ))}
-      </div>
-      {paused && <p className="small" style={{ margin: '10px 16px 0', color: 'var(--accent)' }}>האימון מושהה. הקש על השעון כדי להמשיך.</p>}
-      <div className="col" style={{ padding: '12px 16px 0' }}>
+      {paused && <p className="small" style={{ margin: '2px 16px 0', color: 'var(--accent)' }}>האימון מושהה. הקש על השעון כדי להמשיך.</p>}
+      <div className="col" style={{ padding: '4px 16px 0' }}>
         {blocks.map((b, i) => (b.slot === a.openSlot ? <OpenCard key={b.slot} block={b} next={blocks.slice(i + 1).find((x) => !isDone(x))} /> : <ClosedRow key={b.slot} block={b} />))}
       </div>
       <div className="row" style={{ position: 'fixed', bottom: 0, insetInline: 0, maxWidth: 480, margin: '0 auto', padding: '12px 16px calc(16px + env(safe-area-inset-bottom))', background: '#16191d', borderTop: '1px solid var(--raised)' }}>

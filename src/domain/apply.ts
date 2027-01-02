@@ -24,7 +24,7 @@ export function applySessionLog(
 ): { state: PlanState; changes: Change[] } {
   const exercises = { ...state.exercises };
   const changes: Change[] = [];
-  const ctx = { phase: state.phase, bodyWeightKg: profile.bodyWeightKg };
+  const ctx = { phase: state.phase, bodyWeightKg: profile.bodyWeightKg, usualGrade: profile.usualGrade };
 
   const current = (id: string, minutes: number): ExerciseState | null => {
     const ex = exerciseById(id);
@@ -95,6 +95,6 @@ export function nextTimePreview(state: PlanState, profile: Profile, b: SessionBl
   const current = saved && saved.params.kind === ex.kind ? saved.params : defaultParams(ex, profile, state.phase, b.minutes);
   const base = b.edited ? editedBase(b, current) : current;
   const es: ExerciseState = b.edited || !saved ? { params: base, initial: base, streak: null } : saved;
-  const r = rate(es, rating, { phase: state.phase, bodyWeightKg: profile.bodyWeightKg });
+  const r = rate(es, rating, { phase: state.phase, bodyWeightKg: profile.bodyWeightKg, usualGrade: profile.usualGrade });
   return r.dir === 'same' ? 'בפעם הבאה: אותו יעד' : `בפעם הבאה: ${changedPart(es.params, r.state.params)[0]}`;
 }

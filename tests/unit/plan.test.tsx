@@ -98,6 +98,18 @@ test("a past session's blocks can be edited", async () => {
   expect(d.plan).toEqual(before);
 });
 
+test('a past exercise can be marked as not done, and back', async () => {
+  await toPlan({}, H);
+  await userEvent.click(within(screen.getByRole('region', { name: 'אימונים שעשית' })).getAllByRole('button', { name: /נפח וטכניקה/ })[0]);
+  const toggle = within(await screen.findByRole('region', { name: 'בולדרים בנפח' })).getByRole('button', { name: 'לא ביצעתי' });
+  const saved = async () => (await loadAll()).sessions.find((x) => x.id === 's2')!.blocks[0];
+  await userEvent.click(toggle);
+  expect((await saved()).skipped).toBe(true);
+  expect((await saved()).rating).toBeUndefined();
+  await userEvent.click(toggle);
+  expect((await saved()).skipped).toBe(false);
+});
+
 test("changing a session's date keeps history in date order", async () => {
   await toPlan({}, H);
   await userEvent.click(within(screen.getByRole('region', { name: 'אימונים שעשית' })).getAllByRole('button', { name: /נפח וטכניקה/ })[0]);

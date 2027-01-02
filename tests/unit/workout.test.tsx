@@ -106,6 +106,26 @@ test('each block has an info button', async () => {
   expect(await screen.findByRole('button', { name: 'איך מבצעים: בולדרים בנפח' })).toBeInTheDocument();
 });
 
+test('an exercise can be marked as not done, and back', async () => {
+  await renderApp(seed());
+  const card = within(await screen.findByRole('region', { name: 'בולדרים בנפח' }));
+  await userEvent.click(card.getByRole('button', { name: 'קל' }));
+  await userEvent.click(card.getByRole('button', { name: 'לא ביצעתי את התרגיל' }));
+  expect((await block('main')).skipped).toBe(true);
+  expect((await block('main')).rating).toBeUndefined();
+  expect((await loadAll()).active!.openSlot).toBe('fingers');
+  await userEvent.click(screen.getByRole('button', { name: /בולדרים בנפח.*לא בוצע/ }));
+  await userEvent.click(within(screen.getByRole('region', { name: 'בולדרים בנפח' })).getByRole('button', { name: 'בטל' }));
+  expect((await block('main')).skipped).toBe(false);
+});
+
+test('rating an exercise marked as not done counts it again', async () => {
+  const a = active();
+  await renderApp(seed({ plan: { ...a.plan, blocks: a.plan.blocks.map((b) => (b.slot === 'main' ? { ...b, skipped: true } : b)) } }));
+  await userEvent.click(within(await screen.findByRole('region', { name: 'בולדרים בנפח' })).getByRole('button', { name: 'קל' }));
+  expect(await block('main')).toMatchObject({ skipped: false, rating: 'easy' });
+});
+
 test('finish opens the summary', async () => {
   await renderApp(seed());
   await userEvent.click(await screen.findByRole('button', { name: 'סיים אימון' }));

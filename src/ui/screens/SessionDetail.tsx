@@ -46,13 +46,14 @@ function BlockEditor({ block, onChange }: { block: SessionBlock; onChange: (patc
         {!ex && <option value={block.exerciseId}>{name}</option>}
         {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
       </select>
-      <span className="small muted"><NumText text={`יעד: ${paramSummary(p)}`} />{block.skipped ? ' · דילגת' : ''}</span>
+      <span className="small muted"><NumText text={`יעד: ${paramSummary(p)}`} />{block.skipped ? ' · לא בוצע' : ''}</span>
       {p.kind === 'problems' && <Stepper label="בעיות שסגרת" noun="בעיה שסגרת" value={block.done ?? 0} max={Math.max(30, p.count)} onChange={(n) => onChange({ done: n })} />}
       {p.kind === 'strength' && <Stepper label="סטים שעשית" noun="סט" value={block.setsDone ?? 0} max={Math.max(10, p.sets)} onChange={(n) => onChange({ setsDone: n })} />}
       {p.kind === 'timed' && (
         <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} aria-pressed={(block.done ?? 0) > 0} onClick={() => onChange({ done: (block.done ?? 0) > 0 ? 0 : 1 })}>בוצע</button>
       )}
       <RatingPicker value={block.rating} onPick={(r) => onChange({ rating: r, skipped: false })} />
+      <button type="button" className="chip" style={{ alignSelf: 'flex-start' }} aria-pressed={!!block.skipped} onClick={() => onChange(block.skipped ? { skipped: false } : { skipped: true, rating: undefined })}>לא ביצעתי</button>
     </section>
   );
 }

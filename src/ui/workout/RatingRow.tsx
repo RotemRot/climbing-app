@@ -28,7 +28,7 @@ export function RatingRow({ block }: { block: SessionBlock }) {
   return (
     <div className="col">
       <span className="label">איך היה?</span>
-      <RatingPicker value={block.rating} onPick={(r) => actions.updateBlock(block.slot, (b) => ({ ...b, rating: r }))} />
+      <RatingPicker value={block.rating} onPick={(r) => actions.updateBlock(block.slot, (b) => ({ ...b, rating: r, skipped: false }))} />
       {block.rating && !block.bonus && <span className="small muted"><NumText text={nextTimePreview(data.plan!, data.profile!, block, block.rating)} /></span>}
     </div>
   );
